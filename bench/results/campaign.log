@@ -1,0 +1,13 @@
+wrote /mnt/e/pdc-/bench/results/env.json
+[18:53:19] serial rep=0 11.163s
+[18:53:29] serial rep=1 10.555s
+[18:53:39] serial rep=2 10.804s
+[18:53:50] serial rep=3 10.837s
+[18:54:00] serial rep=4 10.683s
+[18:54:11] serial rep=5 10.734s
+[19:00:37] strong P=1 T=1 N=1e+09 mean=65.460s min=63.087s
+[19:04:32] strong P=1 T=2 N=1e+09 mean=39.708s min=36.445s
+[19:08:13] strong P=2 T=1 N=1e+09 mean=38.374s min=31.685s
+[19:10:18] strong P=1 T=4 N=1e+09 mean=21.174s min=20.883s
+[19:12:26] strong P=2 T=2 N=1e+09 mean=21.403s min=21.043s
+[19:14:36] strong P=4 T=1 N=1e+09 mean=21.784s min=21.404s

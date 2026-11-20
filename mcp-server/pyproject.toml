@@ -1,0 +1,12 @@
+[project]
+name = "mcpar-mcp-server"
+version = "1.0.0"
+description = "MCP server for the mcpar hybrid MPI + OpenMP Monte Carlo engine"
+requires-python = ">=3.11"
+dependencies = ["mcp>=2.3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "anyio>=4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

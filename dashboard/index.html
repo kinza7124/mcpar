@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcpar Benchmarks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F7F8FA; --surface: #FFFFFF; --primary: #1F4FD8; --primary-soft: #DCE6FF;
+  --text: #1A2233; --text-2: #4A5468; --muted: #7A8399; --grid: #E6E9F0; --border: #E2E6EE;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --ideal: #9AA3B5;
+  --good: #1baf7a; --bad: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0F1420; --surface: #171D2B; --primary: #6F95FF; --primary-soft: #1E2A4A;
+    --text: #E8ECF4; --text-2: #B4BCCC; --muted: #8590A6; --grid: #263046; --border: #263046;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --ideal: #6B7488;
+    --good: #2fbf8a; --bad: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0F1420; --surface: #171D2B; --primary: #6F95FF; --primary-soft: #1E2A4A;
+  --text: #E8ECF4; --text-2: #B4BCCC; --muted: #8590A6; --grid: #263046; --border: #263046;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --ideal: #6B7488;
+  --good: #2fbf8a; --bad: #e66767;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 Inter, system-ui, sans-serif; }
+header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h1 span { color: var(--primary); }
+.sub { color: var(--text-2); font-size: 14px; margin: 2px 0 0; }
+button.theme { background: var(--primary-soft); color: var(--primary); border: 0; border-radius: 8px; padding: 8px 12px; font: 500 13px Inter, sans-serif; cursor: pointer; }
+nav { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 0 0; }
+nav a { color: var(--text-2); text-decoration: none; font-size: 13px; padding: 6px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+nav a:hover { color: var(--primary); border-color: var(--primary); }
+main { padding: 20px 0 48px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.kpi .v { font-size: 26px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.kpi .d { font-size: 13px; color: var(--text-2); }
+section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 8px; margin-bottom: 18px; scroll-margin-top: 12px; }
+section h2 { font-size: 17px; margin: 0 0 2px; }
+section h2 .tag { font-size: 11px; font-weight: 600; color: var(--primary); background: var(--primary-soft); padding: 2px 8px; border-radius: 999px; margin-right: 8px; vertical-align: 2px; }
+section p.q { color: var(--text-2); margin: 0 0 10px; font-size: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 12px; }
+.chart { width: 100%; height: 340px; }
+.finding { border-left: 3px solid var(--primary); background: var(--primary-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 8px 0 12px; font-size: 14px; color: var(--text); }
+details { margin: 4px 0 12px; }
+summary { cursor: pointer; color: var(--primary); font-size: 13px; font-weight: 500; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+th:first-child, td:first-child { text-align: left; }
+td.ok { color: var(--good); font-weight: 600; } td.no { color: var(--bad); font-weight: 600; }
+code, .mono { font-family: "JetBrains Mono", monospace; font-size: 12px; }
+.env { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 18px; font-size: 13px; }
+.env div { padding: 4px 0; border-bottom: 1px dashed var(--grid); }
+.env b { color: var(--muted); font-weight: 500; display: inline-block; min-width: 120px; }
+.err { color: var(--bad); font-size: 13px; }
+footer { color: var(--muted); font-size: 12px; text-align: center; padding: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1><span>mcpar</span> · hybrid MPI + OpenMP Monte Carlo</h1>
+      <p class="sub">Benchmark dashboard: every number is read live from <code id="srcpath">bench/results/</code></p>
+    </div>
+    <button class="theme" id="themeBtn" type="button">Toggle theme</button>
+  </div>
+  <div class="wrap"><nav>
+    <a href="#env">Environment</a><a href="#strong">Strong scaling</a><a href="#weak">Weak scaling</a>
+    <a href="#rq1">RQ1 hybrid split</a><a href="#rq2">RQ2 variance reduction</a><a href="#rq3">RQ3 reproducibility</a>
+    <a href="#rq4">RQ4 VaR</a><a href="#chunk">Chunk size</a>
+  </nav><div style="height:12px"></div></div>
+</header>
+<main class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <section id="env"><h2>Environment</h2><p class="q">Hardware context for every result on this page.</p><div class="env" id="envPanel"></div><div style="height:10px"></div></section>
+
+  <section id="strong"><h2><span class="tag">Scaling</span>Strong scaling: fixed N</h2>
+    <p class="q">Speedup S = T(1,1)/T(P,T) and efficiency S/p for pure-MPI, pure-OpenMP and hybrid splits. Cores above 4 are SMT hardware threads.</p>
+    <div class="grid2"><div class="chart" id="cStrongS"></div><div class="chart" id="cStrongE"></div></div>
+    <details><summary>Table view</summary><div class="tbl" id="tStrong"></div></details></section>
+
+  <section id="weak"><h2><span class="tag">Scaling</span>Weak scaling: N = N₀·p</h2>
+    <p class="q">Constant work per core. Flat time (efficiency ≈ 1) is ideal.</p>
+    <div class="grid2"><div class="chart" id="cWeakT"></div><div class="chart" id="cWeakE"></div></div>
+    <details><summary>Table view</summary><div class="tbl" id="tWeak"></div></details></section>
+
+  <section id="rq1"><h2><span class="tag">RQ1</span>Ranks × threads split on a fixed core budget</h2>
+    <p class="q">Hypothesis: a middle split beats all-MPI and all-OpenMP.</p>
+    <div class="finding" id="fRq1"></div>
+    <div class="grid2"><div class="chart" id="cRq1"></div><div class="chart" id="cRq1b"></div></div>
+    <details><summary>Table view</summary><div class="tbl" id="tRq1"></div></details></section>
+
+  <section id="rq2"><h2><span class="tag">RQ2</span>Variance reduction vs brute force</h2>
+    <p class="q">Standard error vs wall time (log-log); the dashed guide has slope −½ (error ∝ 1/√N ∝ 1/√time).</p>
+    <div class="finding" id="fRq2"></div>
+    <div class="grid2"><div class="chart" id="cRq2"></div><div class="chart" id="cRq2b"></div></div>
+    <details><summary>Table view</summary><div class="tbl" id="tRq2"></div></details></section>
+
+  <section id="rq3"><h2><span class="tag">RQ3</span>Reproducibility across (P, T)</h2>
+    <p class="q">Same N and seed under many ranks × threads configurations. Green = identical to the 1×1 deterministic hash.</p>
+    <div class="finding" id="fRq3"></div>
+    <div class="grid2"><div class="chart" id="cRq3"></div><div class="tbl" id="tRq3s"></div></div>
+    <details><summary>All runs</summary><div class="tbl" id="tRq3"></div></details></section>
+
+  <section id="rq4"><h2><span class="tag">RQ4</span>Distributed-histogram VaR without sorting</h2>
+    <p class="q">Histogram VaR error vs the exact sorted quantile, by bin count, with and without the refinement pass (log scale).</p>
+    <div class="finding" id="fRq4"></div>
+    <div class="grid2"><div class="chart" id="cRq4"></div><div class="chart" id="cRq4b"></div></div>
+    <details><summary>Table view</summary><div class="tbl" id="tRq4"></div></details></section>
+
+  <section id="chunk"><h2><span class="tag">Tuning</span>Chunk size</h2>
+    <p class="q">Load balance vs per-chunk overhead (2 ranks × 2 threads), fast and deterministic reduction.</p>
+    <div class="chart" id="cChunk"></div>
+    <details><summary>Table view</summary><div class="tbl" id="tChunk"></div></details></section>
+</main>
+<footer>mcpar · Kinza (23K-0842) & Sanjna (23K-2022) · PDC, FAST NUCES Karachi</footer>
+
+<script>
+const params = new URLSearchParams(location.search);
+const BASE = (params.get("results") || "../bench/results").replace(/\/$/, "");
+document.getElementById("srcpath").textContent = BASE + "/";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// theme toggle (remembered per viewer)
+const root = document.documentElement;
+try { const t = localStorage.getItem("mcpar-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+document.getElementById("themeBtn").onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("mcpar-theme", root.dataset.theme); } catch (e) {}
+  renderAll();
+};
+
+function parseCSV(text) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f.length || row.length) { row.push(f); rows.push(row); }
+  const h = rows.shift() || [];
+  return rows.filter(r => r.length === h.length).map(r => Object.fromEntries(h.map((k, j) => [k, isNaN(+r[j]) || r[j] === "" ? r[j] : +r[j]])));
+}
+async function load(path, json = false) {
+  try { const r = await fetch(`${BASE}/${path}`); if (!r.ok) return null; return json ? r.json() : parseCSV(await r.text()); }
+  catch (e) { return null; }
+}
+const fmt = (v, d = 3) => typeof v === "number" ? (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : v.toFixed(d)) : (v ?? "");
+function table(id, rows, cols) {
+  const el = document.getElementById(id);
+  if (!rows || !rows.length) { el.innerHTML = '<p class="err">No data yet.</p>'; return; }
+  cols = cols || Object.keys(rows[0]);
+  el.innerHTML = `<table><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${fmt(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function layout(xTitle, yTitle, extra = {}) {
+  const font = { family: "Inter, sans-serif", size: 12, color: css("--text-2") };
+  const ax = t => ({ title: { text: t, font: { size: 12, color: css("--text-2") } }, gridcolor: css("--grid"), zerolinecolor: css("--grid"), linecolor: css("--border"), tickfont: { color: css("--muted") } });
+  return Object.assign({ paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font, margin: { l: 58, r: 14, t: 34, b: 50 },
+    xaxis: ax(xTitle), yaxis: ax(yTitle), legend: { orientation: "h", y: 1.13, x: 0, font: { size: 12, color: css("--text-2") } },
+    hoverlabel: { bgcolor: css("--surface"), bordercolor: css("--border"), font: { color: css("--text"), family: "Inter" } } }, extra);
+}
+const cfg = { displayModeBar: false, responsive: true };
+const line = (x, y, name, color, extra = {}) => ({ x, y, name, type: "scatter", mode: "lines+markers", line: { width: 2, color }, marker: { size: 8, color, line: { width: 2, color: css("--surface") } }, ...extra });
+const msg = (id, t) => { document.getElementById(id).innerHTML = `<p class="err">${t}</p>`; };
+
+let D = {};
+async function boot() {
+  const [env, summary, strong, weak, hyb, vr, repro, varS, chunk, stream] = await Promise.all([
+    load("env.json", true), load("summary/summary.json", true), load("summary/strong_summary.csv"), load("summary/weak_summary.csv"),
+    load("summary/hybrid_summary.csv"), load("summary/vr_summary.csv"), load("summary/repro_summary.csv"),
+    load("summary/var_summary.csv"), load("summary/chunk_summary.csv"), load("reproducibility/stream_tests.json", true)]);
+  D = { env, summary, strong, weak, hyb, vr, repro, varS, chunk, stream };
+  renderAll();
+}
+
+function renderAll() {
+  const { env, summary, strong, weak, hyb, vr, repro, varS, chunk, stream } = D;
+  // Environment panel
+  const ep = document.getElementById("envPanel");
+  if (env) {
+    const items = [["CPU", env.cpu_model], ["Cores / threads", `${env.cores_per_socket} cores × ${env.threads_per_core} SMT = ${env.logical_cpus} hw threads`],
+      ["Sockets / NUMA", `${env.sockets} / ${env.numa_nodes}`], ["Memory", env.memory], ["OS", env.os], ["Kernel", env.kernel],
+      ["WSL2 / Docker", `${env.wsl2 ? "yes" : "no"} / ${env.docker ? "yes" : "no"}`], ["MPI", env.mpi], ["Compiler", env.compiler],
+      ["Benchmark flags", env.benchmark_flags], ["Repro flags", env.repro_flags], ["Captured", env.captured_at]];
+    ep.innerHTML = items.map(([k, v]) => `<div><b>${k}</b> <span class="mono">${v ?? "?"}</span></div>`).join("");
+  } else ep.innerHTML = '<p class="err">env.json not found. Serve the repo root (python3 -m http.server) and open /dashboard/.</p>';
+
+  // KPIs
+  const k = [];
+  if (strong && strong.length) {
+    const best = strong.reduce((a, b) => (b.speedup > a.speedup ? b : a));
+    k.push(["Best speedup", `${best.speedup.toFixed(2)}×`, `${best.P}×${best.T} on ${best.p} hw threads`]);
+    k.push(["T(1,1)", `${strong[0].mean_s.toFixed(1)} s`, `N = ${strong[0].N.toExponential(0)} paths`]);
+  }
+  if (summary?.rq2?.["antithetic+control_variate"]) k.push(["VRF (anti + CV)", `${summary.rq2["antithetic+control_variate"].mean_vrf}×`, "European, equal evaluations"]);
+  if (summary?.rq3?.["philox-det"]) k.push(["Deterministic hashes", `${summary.rq3["philox-det"].distinct_hashes} / ${summary.rq3["philox-det"].configs}`, "distinct / configs (1 = bitwise identical)"]);
+  if (summary?.rq4?.max_err_in_refined_bins != null) k.push(["VaR error", `${summary.rq4.max_err_in_refined_bins.toFixed(2)} bins`, "max vs exact, refined"]);
+  document.getElementById("kpis").innerHTML = k.map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+
+  // Strong scaling
+  if (strong && strong.length) {
+    const fam = [["Pure MPI (P×1)", r => r.T === 1, "--s1"], ["Pure OpenMP (1×T)", r => r.P === 1, "--s2"], ["Hybrid (P×2)", r => r.T === 2 && r.P > 1, "--s3"]];
+    const ps = [...new Set(strong.map(r => r.p))].sort((a, b) => a - b);
+    const tr = fam.map(([n, f, c]) => { const rs = strong.filter(f).sort((a, b) => a.p - b.p); return line(rs.map(r => r.p), rs.map(r => r.speedup), n, css(c), { hovertemplate: `${n}<br>p=%{x}: S=%{y:.2f}×<extra></extra>` }); });
+    tr.push(line(ps, ps, "Ideal", css("--ideal"), { mode: "lines", line: { dash: "dash", width: 2, color: css("--ideal") }, hoverinfo: "skip" }));
+    Plotly.react("cStrongS", tr, layout("cores p = P·T", "speedup", { title: { text: "Speedup", font: { size: 14, color: css("--text") }, x: 0 }, shapes: smtShape(4.0) }), cfg);
+    const tr2 = fam.map(([n, f, c]) => { const rs = strong.filter(f).filter(r => r.p > 1).sort((a, b) => a.p - b.p); return line(rs.map(r => r.p), rs.map(r => r.efficiency), n, css(c), { hovertemplate: `${n}<br>p=%{x}: E=%{y:.2f}<extra></extra>` }); });
+    Plotly.react("cStrongE", tr2, layout("cores p = P·T", "efficiency S/p", { title: { text: "Parallel efficiency", font: { size: 14, color: css("--text") }, x: 0 }, yaxis: { ...layout("", "efficiency S/p").yaxis, range: [0, 1.1] }, shapes: smtShape(4.0) }), cfg);
+    table("tStrong", strong, ["P", "T", "p", "N", "smt", "runs", "mean_s", "std_s", "min_s", "reduce_mean_s", "speedup", "efficiency", "karp_flatt"]);
+  } else { msg("cStrongS", "No strong-scaling results yet."); }
+
+  // Weak scaling
+  if (weak && weak.length) {
+    const fam = [["Pure MPI", r => r.T === 1, "--s1"], ["Pure OpenMP", r => r.P === 1, "--s2"]];
+    Plotly.react("cWeakT", fam.map(([n, f, c]) => { const rs = weak.filter(f).sort((a, b) => a.p - b.p); return line(rs.map(r => r.p), rs.map(r => r.mean_s), n, css(c), { error_y: { type: "data", array: rs.map(r => r.std_s), color: css(c), thickness: 1.5, width: 4 }, hovertemplate: `${n}<br>p=%{x}: %{y:.2f} s<extra></extra>` }); }),
+      layout("cores p", "wall time (s)", { title: { text: "Time at constant work per core", font: { size: 14, color: css("--text") }, x: 0 }, yaxis: { ...layout("", "wall time (s)").yaxis, rangemode: "tozero" }, shapes: smtShape(4.0) }), cfg);
+    Plotly.react("cWeakE", fam.map(([n, f, c]) => { const rs = weak.filter(f).sort((a, b) => a.p - b.p); return line(rs.map(r => r.p), rs.map(r => r.weak_efficiency), n, css(c), { hovertemplate: `${n}<br>p=%{x}: %{y:.2f}<extra></extra>` }); }),
+      layout("cores p", "weak efficiency T(1)/T(p)", { title: { text: "Weak-scaling efficiency", font: { size: 14, color: css("--text") }, x: 0 }, yaxis: { ...layout("", "weak efficiency").yaxis, range: [0, 1.1] }, shapes: smtShape(4.0) }), cfg);
+    table("tWeak", weak, ["P", "T", "p", "N", "smt", "mean_s", "std_s", "min_s", "weak_efficiency", "throughput_paths_per_s"]);
+  } else msg("cWeakT", "No weak-scaling results yet.");
+
+  // RQ1
+  if (hyb && hyb.length) {
+    const budgets = [...new Set(hyb.map(r => r.p))].sort((a, b) => a - b);
+    const Ps = [...new Set(hyb.map(r => r.P))].sort((a, b) => a - b);
+    const z = budgets.map(p => Ps.map(P => { const r = hyb.find(x => x.p === p && x.P === P); return r ? r.mean_s : null; }));
+    const txt = budgets.map(p => Ps.map(P => { const r = hyb.find(x => x.p === p && x.P === P); return r ? `${P}×${r.T}<br>${r.mean_s.toFixed(2)} s` : ""; }));
+    Plotly.react("cRq1", [{ type: "heatmap", x: Ps.map(String), y: budgets.map(b => `p = ${b}`), z, text: txt, texttemplate: "%{text}", textfont: { size: 12 },
+      colorscale: [[0, css("--primary-soft")], [1, css("--primary")]], reversescale: false, colorbar: { title: { text: "s", side: "right" }, thickness: 10, tickfont: { color: css("--muted") } },
+      hovertemplate: "ranks P=%{x}, %{y}<br>%{z:.3f} s<extra></extra>", xgap: 2, ygap: 2 }],
+      layout("MPI ranks P (threads T = p / P)", "core budget", { title: { text: "Wall time by split (lower = better)", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("MPI ranks P (threads T = p / P)", "").xaxis, type: "category" }, yaxis: { ...layout("", "").yaxis, type: "category" } }), cfg);
+    const cols = ["--s1", "--s2"];
+    Plotly.react("cRq1b", budgets.map((p, i) => { const rs = hyb.filter(r => r.p === p).sort((a, b) => a.P - b.P); return { type: "bar", name: `p = ${p}`, x: rs.map(r => `${r.P}×${r.T}`), y: rs.map(r => r.mean_s), error_y: { type: "data", array: rs.map(r => r.std_s), color: css("--text-2"), thickness: 1.2, width: 4 }, marker: { color: css(cols[i % 2]) }, hovertemplate: `p=${p} · %{x}<br>%{y:.3f} s<extra></extra>` }; }),
+      layout("split P×T", "mean wall time (s)", { title: { text: "Mean ± sd over 5 runs", font: { size: 14, color: css("--text") }, x: 0 }, bargap: 0.35 }), cfg);
+    table("tRq1", hyb, ["p", "P", "T", "smt", "mean_s", "std_s", "min_s", "simulate_mean_s", "reduce_mean_s", "speedup", "efficiency", "karp_flatt"]);
+    const best = summary?.rq1_best_split || {};
+    document.getElementById("fRq1").innerHTML = "Fastest split per budget: " + Object.entries(best).map(([p, s]) => `<b>p=${p}</b>: ${s}`).join(" · ") + ". See the report for the significance of the differences.";
+  } else msg("cRq1", "No hybrid-grid results yet.");
+
+  // RQ2
+  if (vr && vr.length) {
+    const eu = vr.filter(r => r.exp === "variance_reduction");
+    const names = ["none", "antithetic", "control_variate", "antithetic+control_variate"], cc = ["--s1", "--s2", "--s3", "--s4"];
+    const tr = names.map((n, i) => { const rs = eu.filter(r => r.vr === n).sort((a, b) => a.N - b.N); return line(rs.map(r => r.mean_wall_s), rs.map(r => r.mean_std_error), n, css(cc[i]), { text: rs.map(r => r.N), hovertemplate: `${n}<br>N=%{text:.0e}<br>time %{x:.3f} s<br>s.e. %{y:.2e}<extra></extra>` }); });
+    const none = eu.filter(r => r.vr === "none").sort((a, b) => a.N - b.N);
+    if (none.length) { const t0 = none[0].mean_wall_s, s0 = none[0].mean_std_error, xs = [t0, t0 * 1e4]; tr.push({ x: xs, y: xs.map(x => s0 * Math.sqrt(t0 / x)), name: "slope −½", mode: "lines", line: { dash: "dash", color: css("--ideal"), width: 1.5 }, hoverinfo: "skip" }); }
+    Plotly.react("cRq2", tr, layout("wall time (s)", "standard error", { title: { text: "European call: error vs time", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("wall time (s)", "").xaxis, type: "log" }, yaxis: { ...layout("", "standard error").yaxis, type: "log" } }), cfg);
+    const N = Math.max(...eu.map(r => r.N));
+    const as = vr.filter(r => r.exp === "variance_reduction_asian"); const NA = as.length ? Math.max(...as.map(r => r.N)) : 0;
+    Plotly.react("cRq2b", [
+      { type: "bar", name: `European (N=${N.toExponential(0)})`, x: names, y: names.map(n => (eu.find(r => r.vr === n && r.N === N) || {}).efficiency_gain_vs_none), marker: { color: css("--s1") }, hovertemplate: "%{x}<br>gain %{y:.1f}×<extra>European</extra>" },
+      { type: "bar", name: `Asian arithmetic (N=${NA.toExponential(0)})`, x: names, y: names.map(n => (as.find(r => r.vr === n && r.N === NA) || {}).efficiency_gain_vs_none), marker: { color: css("--s2") }, hovertemplate: "%{x}<br>gain %{y:.1f}×<extra>Asian</extra>" }],
+      layout("technique", "efficiency gain (log)", { title: { text: "Work-normalised gain vs plain = (σ²t)₀ / (σ²t)", font: { size: 14, color: css("--text") }, x: 0 }, yaxis: { ...layout("", "efficiency gain").yaxis, type: "log" }, bargap: 0.3, barmode: "group" }), cfg);
+    table("tRq2", vr, ["exp", "vr", "N", "seeds", "mean_wall_s", "mean_std_error", "empirical_sd", "rmse_vs_ref", "ci_coverage", "mean_vrf", "efficiency_gain_vs_none"]);
+    const s = summary?.rq2 || {};
+    document.getElementById("fRq2").innerHTML = Object.entries(s).map(([n, v]) => `<b>${n}</b>: VRF ${v.mean_vrf}×, time-adjusted gain ${v.efficiency_gain}×, CI coverage ${(v.coverage * 100).toFixed(0)}%`).join("<br>");
+  } else msg("cRq2", "No variance-reduction results yet.");
+
+  // RQ3
+  if (repro && repro.length) {
+    const modes = [...new Set(repro.map(r => r.mode))];
+    const cfgs = [...new Set(repro.map(r => `${r.P}×${r.T}`))];
+    const ref = (repro.find(r => r.mode === "philox-det" && r.P === 1 && r.T === 1) || {}).result_hash;
+    const z = modes.map(m => cfgs.map(c => { const r = repro.find(x => x.mode === m && `${x.P}×${x.T}` === c); return r ? (r.result_hash === ref ? 1 : 0) : null; }));
+    const txt = modes.map(m => cfgs.map(c => { const r = repro.find(x => x.mode === m && `${x.P}×${x.T}` === c); return r ? (r.result_hash === ref ? "=" : (r.rel_dev_from_det ? r.rel_dev_from_det.toExponential(0) : "≠")) : ""; }));
+    Plotly.react("cRq3", [{ type: "heatmap", x: cfgs, y: modes, z, text: txt, texttemplate: "%{text}", zmin: 0, zmax: 1, showscale: false, xgap: 2, ygap: 2,
+      colorscale: [[0, css("--bad")], [1, css("--good")]], hovertemplate: "%{y} @ %{x}<br>%{text}<extra></extra>" }],
+      layout("ranks × threads", "", { title: { text: "Hash = 1×1 deterministic? (cell: rel. deviation)", font: { size: 14, color: css("--text") }, x: 0 }, margin: { l: 110, r: 10, t: 34, b: 50 } }), cfg);
+    const s = summary?.rq3 || {};
+    const rows = Object.entries(s).filter(([k]) => k !== "stream_tests").map(([m, v]) => ({ mode: m, configs: v.configs, distinct_hashes: v.distinct_hashes, max_rel_dev: v.max_rel_dev, spread_in_std_errors: v.spread_in_std_errors }));
+    table("tRq3s", rows);
+    if (stream) document.getElementById("tRq3s").innerHTML += `<h3 style="font-size:14px;margin:14px 0 4px">Philox stream tests (${stream.summary})</h3><table><thead><tr><th>test</th><th>statistic</th><th>pass</th></tr></thead><tbody>${stream.tests.map(t => `<tr><td>${t.test}</td><td>${t.r !== undefined ? "r=" + t.r.toExponential(2) : "p=" + t.p.toFixed(3)}</td><td class="${t.pass ? "ok" : "no"}">${t.pass ? "pass" : "FAIL"}</td></tr>`).join("")}</tbody></table>`;
+    table("tRq3", repro, ["mode", "P", "T", "estimate", "result_hash", "rel_dev_from_det", "flags"]);
+    document.getElementById("fRq3").innerHTML = rows.map(r => `<b>${r.mode}</b>: ${r.distinct_hashes} distinct hash(es) over ${r.configs} configs, max relative deviation ${fmt(r.max_rel_dev)}`).join("<br>");
+  } else msg("cRq3", "No reproducibility results yet.");
+
+  // RQ4
+  if (varS && varS.length) {
+    const small = varS.filter(r => r.exp === "var_study");
+    const Ns = [...new Set(small.map(r => r.N))].sort((a, b) => a - b);
+    const cc = ["--s1", "--s2", "--s3"];
+    const tr = [];
+    Ns.forEach((N, i) => [false, true].forEach(ref => { const rs = small.filter(r => r.N === N && String(r.refine) === String(ref === true ? "True" : "False")).sort((a, b) => a.bins - b.bins);
+      tr.push(line(rs.map(r => r.bins), rs.map(r => r.mean_abs_err_exact), `N=${N.toExponential(0)} ${ref ? "refined" : "coarse"}`, css(cc[i % 3]), { line: { width: 2, color: css(cc[i % 3]), dash: ref ? "solid" : "dot" }, hovertemplate: `N=${N.toExponential(0)} ${ref ? "refined" : "coarse"}<br>bins %{x}<br>|err| %{y:.2e}<extra></extra>` })); }));
+    Plotly.react("cRq4", tr, layout("histogram bins B", "mean |VaR − exact|", { title: { text: "Error vs exact sorted quantile", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("bins", "").xaxis, type: "log" }, yaxis: { ...layout("", "mean |VaR − exact|").yaxis, type: "log" } }), cfg);
+    const rsR = small.filter(r => String(r.refine) === "True" && r.bins === 4096).sort((a, b) => a.N - b.N);
+    const big = varS.filter(r => r.exp === "var_study_large");
+    Plotly.react("cRq4b", [
+      { type: "bar", name: "|VaR − analytic|", x: rsR.map(r => r.N.toExponential(0)), y: rsR.map(r => r.mean_abs_err_analytic), marker: { color: css("--s1") }, hovertemplate: "N=%{x}<br>|err| %{y:.3f}<extra></extra>" },
+      { type: "bar", name: "95% CI half-width", x: rsR.map(r => r.N.toExponential(0)), y: rsR.map(r => r.mean_ci_halfwidth), marker: { color: css("--s2") }, hovertemplate: "N=%{x}<br>half-width %{y:.3f}<extra></extra>" }],
+      layout("paths N (B = 4096, refined)", "currency units (log)", { title: { text: "Sampling error dominates quantisation", font: { size: 14, color: css("--text") }, x: 0 }, yaxis: { ...layout("", "").yaxis, type: "log" }, barmode: "group", bargap: 0.3 }), cfg);
+    table("tRq4", varS, ["exp", "N", "bins", "refine", "P", "T", "runs", "mean_var", "analytic_var", "bin_width", "mean_abs_err_exact", "max_err_in_bins", "mean_abs_err_analytic", "mean_ci_halfwidth", "ci_coverage_analytic", "comm_bytes", "hist_bytes_per_rank", "mean_wall_s"]);
+    document.getElementById("fRq4").innerHTML = `Max refined-histogram error vs the exact sorted quantile: <b>${fmt(summary?.rq4?.max_err_in_refined_bins)} refined bin widths</b>. Communication per rank is (B+2)·8 bytes per pass, independent of N.` + (big.length ? ` At N up to ${Math.max(...big.map(r => r.N)).toExponential(0)} the estimate stays within the CI of the analytic VaR in ${big.filter(r => r.ci_coverage_analytic === 1).length}/${big.length} configurations.` : "");
+  } else msg("cRq4", "No VaR results yet.");
+
+  // Chunk
+  if (chunk && chunk.length) {
+    const cc = ["--s1", "--s2"];
+    Plotly.react("cChunk", [0, 1].map(d => { const rs = chunk.filter(r => r.det === d).sort((a, b) => a.chunk_size - b.chunk_size); return line(rs.map(r => r.chunk_size), rs.map(r => r.mean_s), d ? "deterministic" : "fast", css(cc[d]), { error_y: { type: "data", array: rs.map(r => r.std_s), color: css(cc[d]), thickness: 1.5, width: 4 }, hovertemplate: `${d ? "deterministic" : "fast"}<br>chunk %{x}<br>%{y:.3f} s<extra></extra>` }); }),
+      layout("chunk size (paths)", "wall time (s)", { xaxis: { ...layout("chunk size (paths)", "").xaxis, type: "log" } }), cfg);
+    table("tChunk", chunk);
+  } else msg("cChunk", "No chunk-size results yet.");
+}
+function smtShape(x0) { return [{ type: "rect", xref: "x", yref: "paper", x0: x0 + 0.05, x1: 8.6, y0: 0, y1: 1, fillcolor: css("--primary-soft"), opacity: 0.45, line: { width: 0 }, layer: "below" },
+  ]; }
+boot();
+</script>
+</body>
+</html>

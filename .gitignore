@@ -1,0 +1,7 @@
+build*/
+jobs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+mcp-server/jobs/

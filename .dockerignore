@@ -1,0 +1,5 @@
+build*/
+jobs/
+mcp-server/jobs/
+**/__pycache__
+.git

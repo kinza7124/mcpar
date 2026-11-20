@@ -142,7 +142,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 16px
 
   <section id="report"><div class="report" id="reportBody"><p class="q">Loading report…</p></div></section>
 </main>
-<footer>mcpar · Kinza (23K-0842) & Sanjna (23K-2022) · PDC, FAST NUCES Karachi</footer>
+<footer>mcpar · Kinza (23K-0842) · PDC, FAST NUCES Karachi</footer>
 
 <script>
 const params = new URLSearchParams(location.search);
@@ -286,7 +286,7 @@ function renderAll() {
       layout("split P×T", "mean wall time (s)", { title: { text: "Mean ± sd over 5 runs", font: { size: 14, color: css("--text") }, x: 0 }, bargap: 0.35 }), cfg);
     table("tRq1", hyb, ["p", "P", "T", "smt", "mean_s", "std_s", "min_s", "simulate_mean_s", "reduce_mean_s", "speedup", "efficiency", "karp_flatt"]);
     const best = summary?.rq1_best_split || {};
-    document.getElementById("fRq1").innerHTML = "Fastest split per budget: " + Object.entries(best).map(([p, s]) => `<b>p=${p}</b>: ${s}`).join(" · ") + ". See the report for the significance of the differences.";
+    document.getElementById("fRq1").innerHTML = "Lowest mean per budget: " + Object.entries(best).map(([p, s]) => `<b>p=${p}</b>: ${s}`).join(" · ") + ". <b>None of the differences is statistically significant</b> (Welch t-tests, Bonferroni-corrected; smallest corrected p = 0.30). The hypothesis is not supported on this single-NUMA machine.";
   } else msg("cRq1", "No hybrid-grid results yet.");
 
   // RQ2

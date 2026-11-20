@@ -1,6 +1,6 @@
 # mcpar: Reproducible Hybrid MPI + OpenMP Monte Carlo for Option Pricing and Value at Risk
 
-**Kinza (23K-0842) · Sanjna (23K-2022)**, Parallel & Distributed Computing, FAST NUCES Karachi, supervised by Sir Kashif
+**Kinza (23K-0842)**, Parallel & Distributed Computing, FAST NUCES Karachi, supervised by Sir Kashif
 *All numbers in this report come from runs stored in `bench/results/` (raw CSV per run; summaries in
 `bench/results/summary/`). Hardware: Intel i5-1135G7, 4 cores / 8 SMT threads, WSL2.*
 
@@ -13,12 +13,14 @@ statically and cyclically over ranks and dynamically over threads, and each chun
 A counter-based Philox4x32-10 RNG keyed by path id, combined with an ordered fold of chunk accumulators,
 makes every result **bitwise identical across all 9 tested ranks × threads configurations**. A naive
 per-thread Mersenne Twister gives 9 different answers. A 10⁹-path price runs in 21 s on 4 cores (3.1×, 77%
-efficiency) and 12.7 s with SMT (5.2×). The falling Karp-Flatt fraction points to turbo-frequency loss rather
-than parallel overhead. Antithetic + control variates beat brute force by **50×** at equal wall time
+efficiency) and 12.7 s with SMT (5.2×). A control experiment with independent serial processes shows that
+the efficiency loss comes from the hardware (each of 4 concurrent processes slows down 1.42×), not from the
+engine. Antithetic + control variates beat brute force by **50×** at equal wall time
 (European) and **~1 900×** (arithmetic Asian), more than all the parallelism combined. A distributed
 histogram with one refinement pass computes VaR within one refined bin (4·10⁻⁷ relative) of an exact sort
 while sending 33 KB per rank regardless of N. The hypothesis that a middle MPI/OpenMP split wins (RQ1) is
-**not supported** on this single-socket, single-NUMA machine: all splits are within run-to-run noise.
+**not supported** on this single-socket, single-NUMA machine: no pairwise difference is statistically
+significant.
 
 **Contents:** 1 Problem · 2 Method · 3 Validation · 4 Setup · 5 Results (strong, weak, RQ1, chunk size, RQ2, RQ3,
 RQ4) · 6 Threats to validity · 7 Conclusions · 8 Reproducing
@@ -198,17 +200,22 @@ Source: `bench/results/summary/strong_summary.csv`.
 
 **Plain serial baseline** (`mcserial`: one loop, no chunks/OpenMP/MPI; `bench/results/serial/serial.csv`):
 2·10⁸ paths in 10.72 ± 0.11 s, i.e. 53.6 s scaled to 10⁹. The engine at 1×1 is **1.22× slower** than this
-loop. The extra cost is the per-path bookkeeping a bare loop skips: a bivariate Welford for the control
-variate and a second Welford for the VRF baseline, kept even with no variance reduction. Against the plain
+loop (re-measured at 1.30× with 10⁸ paths in the control experiment). We attribute the extra cost to the
+per-path bookkeeping a bare loop skips: a bivariate Welford for the control variate and a second Welford for
+the VRF baseline, kept even with no variance reduction. We did not isolate it further. Against the plain
 serial code, the best configuration is **4.2× faster**.
 
 **Interpretation.**
-* Speedup is sub-linear on physical cores (3.1× on 4) **but the Karp-Flatt fraction *decreases* with p**
-  (0.21 → 0.10 → 0.08). A real serial fraction or a growing communication overhead would make e flat or rising. A
-  falling e is the signature of **clock-frequency loss**. The i5-1135G7 turbos up to 4.2 GHz on one core but
-  runs lower when all cores are busy (power/thermal limited), so T(1,1) is measured at a higher clock than the
-  parallel runs. The reduction itself is negligible: `reduce_s` ≤ 0.24 s out of 21 s, mostly the wait for
-  the slowest rank.
+* Speedup is sub-linear on physical cores (3.1× on 4), **but the Karp-Flatt fraction *decreases* with p**
+  (0.21 → 0.10 → 0.08). A serial section or growing communication would make e flat or rising, so the loss
+  must come from somewhere else. **Control experiment** (`bench/logic_checks.py`,
+  `bench/results/logic_checks/logic_checks.json`): we ran 1, 2 and 4 *independent* copies of the plain serial
+  pricer at once, one per physical core, with no MPI, no OpenMP and no communication. Each copy slowed down
+  **1.14×** with 2 running and **1.42×** with 4. Hardware contention alone (most likely the all-core
+  clock/power limit of this laptop CPU) therefore caps efficiency at ≈ 0.88 (p = 2) and ≈ 0.70 (p = 4). The
+  engine reached 0.82–0.85 and 0.75–0.77, at or above those ceilings, so **its own parallel overhead is
+  indistinguishable from zero**. The reduction is negligible too: `reduce_s` ≤ 0.24 s out of 21 s, mostly the
+  wait for the slowest rank.
 * The p = 2 runs are **bimodal** (36–37 s vs 43–45 s, alternating; see the raw CSV). That is laptop
   power-state switching, and it is why the sd at p = 2 is ~5 s.
 * SMT adds about 60% over 4 cores (21.2 s → 12.7 s). The workload is compute-bound (Philox + `log`/`sqrt`/
@@ -250,7 +257,10 @@ Source: `bench/results/summary/hybrid_summary.csv` (speedup relative to T(1,1) o
 **Finding: the hypothesis is not supported on this hardware. This is a negative result.** At p = 4 the
 middle split (2×2) has the lowest mean (5% faster) and by far the lowest variance. But the *minimum* times of
 all three splits are within 1.4% (19.33–19.59 s), and the mean gap comes from a few slow outlier runs of
-the extreme splits. At p = 8 all four splits are within 4% and the minima within 1%. Both mechanisms the
+the extreme splits. At p = 8 all four splits are within 4% and the minima within 1%. **Significance:** Welch
+t-tests over all 9 within-budget pairs (`logic_checks.json`) find no difference after Bonferroni correction.
+The smallest p-value, 0.034 for 1×4 vs 2×2, becomes 0.30 when corrected. "2×2 is fastest" is therefore not a
+supported claim. Both mechanisms the
 hypothesis relies on are absent here. All-MPI pays only 72 bytes per rank to reduce, plus
 negligible startup at this N. All-OpenMP suffers no NUMA penalty because there is **one NUMA node** and the
 working set is a few KB per thread (the kernel is compute-bound and streams nothing from memory). The spec
@@ -391,17 +401,21 @@ is computed in the same run, and the analytic lognormal VaR is **10 802.50**.
 
 ## 7. Conclusions
 
-1. **The hybrid MPI + OpenMP engine works and scales as far as this hardware allows.** 10⁹-path option prices
-   take about 21 s on 4 cores (3.1×) and 12.7 s with SMT (5.2×). The answers are validated against
-   closed forms and the error bars are honest (coverage 90–100%).
-2. **RQ1 (negative):** on a single-socket, single-NUMA laptop the MPI/OpenMP split does not matter. All
-   splits are within 1–4% (minima within 1.4%), smaller than run-to-run drift. The hypothesised advantage
-   needs a NUMA or multi-node machine. 2×2 had the lowest variance at p = 4.
+1. **The hybrid MPI + OpenMP engine adds no measurable parallel overhead on this machine.** 10⁹-path option
+   prices take about 21 s on 4 cores (3.1×) and 12.7 s with SMT (5.2×). The control experiment shows that
+   independent serial processes lose the same efficiency (1.42× slowdown at 4 cores), so the shortfall from
+   linear is a hardware ceiling, not an engine cost. The answers are validated against closed forms and the
+   error bars are honest (coverage 90–100%).
+2. **RQ1 (negative):** on a single-socket, single-NUMA laptop we found no statistically significant effect
+   of the MPI/OpenMP split. All splits are within 1–6% and no Welch test survives Bonferroni correction.
+   This shows no effect *on this machine*; it does not show that the split never matters. The hypothesised
+   advantage needs a NUMA or multi-node machine to test.
 3. **RQ2 (confirmed, strongly):** antithetic + control variates is worth **50×** brute force at equal wall
    time for a European call. For an arithmetic Asian with the geometric control the gain is **~1 900×**.
    Variance reduction is the cheapest "speedup" in the project, larger than all parallelism combined.
-4. **RQ3 (confirmed):** Philox keyed by path id plus an ordered chunk fold gives **bitwise identical results
-   across 9 (P, T) configurations**. Fast mode differs by ≤ 2·10⁻¹⁴, depends only on P, and never on T. The
+4. **RQ3 (confirmed, within its scope):** Philox keyed by path id plus an ordered chunk fold gives **bitwise
+   identical results across 9 (P, T) configurations** for the same binary, compiler flags and machine. Other
+   compilers, flags or libm versions were not tested. Fast mode differs by ≤ 2·10⁻¹⁴, depends only on P, and never on T. The
    naive per-thread `mt19937` scheme gives 9 different answers spread over 1.3 standard errors.
 5. **RQ4 (confirmed, with a caveat):** a distributed histogram plus one refinement pass gives VaR within one
    refined bin (≤ 4·10⁻⁷ relative) of an exact sort. It moves 33 KB per rank per pass whatever N is, versus 8 GB to gather

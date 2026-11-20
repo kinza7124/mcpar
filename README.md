@@ -1,6 +1,6 @@
 # mcpar: reproducible hybrid MPI + OpenMP Monte Carlo for option pricing and VaR, with an MCP interface
 
-**Authors:** Kinza (23K-0842), Sanjna (23K-2022) · Parallel & Distributed Computing, FAST NUCES Karachi (Sir Kashif)
+**Author:** Kinza (23K-0842) · Parallel & Distributed Computing, FAST NUCES Karachi (Sir Kashif)
 
 `mcpar` is a C++20 Monte Carlo engine that prices options (European, Asian, down-and-out barrier) and
 estimates portfolio Value at Risk / Expected Shortfall with up to billions of paths. It is parallelised with
@@ -120,3 +120,12 @@ stream tests, RQ4 VaR error, and the chunk-size sweep. The write-up with every n
 2. Ask Claude: *"Price a 1-year ATM call with 10 million paths using antithetic and control variates."*
 3. `mpirun -np 4 … --threads 1` and `mpirun -np 1 … --threads 4`: same `result_hash`.
 4. Open the dashboard.
+
+## Paper
+
+An IEEE-format paper (`IEEEtran`, conference) is in `report/ieee/`: `mcpar.tex`, `refs.bib`, figures generated
+from the benchmark CSVs by `make_figures.py`, and the compiled `mcpar.pdf`. Rebuild with:
+
+```bash
+cd report/ieee && python3 make_figures.py && pdflatex mcpar && bibtex mcpar && pdflatex mcpar && pdflatex mcpar
+```

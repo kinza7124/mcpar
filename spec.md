@@ -1,6 +1,6 @@
 # SPEC: `mcpar` — Reproducible Hybrid MPI + OpenMP Monte Carlo Engine for Option Pricing and Risk, with an MCP Interface
 
-**Authors:** Kinza (23K-0842), Sanjna (23K-2022)
+**Author:** Kinza (23K-0842)
 **Course:** Parallel & Distributed Computing, FAST NUCES Karachi (Sir Kashif)
 **Status:** Spec v1 — ready for implementation
 

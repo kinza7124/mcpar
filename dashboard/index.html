@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <style>
 :root {
   color-scheme: light;
@@ -34,7 +35,15 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 Inter, system-ui, sans-serif; }
 header { background: var(--surface); border-bottom: 1px solid var(--border); }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.report { max-width: 860px; font-size: 15px; line-height: 1.65; min-width: 0; }
+.report h1 { font-size: 24px; text-wrap: balance; } .report h2 { font-size: 19px; margin-top: 28px; border-top: 1px solid var(--grid); padding-top: 18px; }
+.report h3 { font-size: 16px; margin-top: 22px; } .report p, .report li { color: var(--text); }
+.report table { margin: 10px 0 14px; display: block; overflow-x: auto; }
+.report pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12px; }
+.report code { background: var(--primary-soft); padding: 1px 4px; border-radius: 4px; }
+.report pre code { background: none; padding: 0; }
+.report a { color: var(--primary); }
 header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap; }
 h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
 h1 span { color: var(--primary); }
@@ -54,7 +63,7 @@ section h2 { font-size: 17px; margin: 0 0 2px; }
 section h2 .tag { font-size: 11px; font-weight: 600; color: var(--primary); background: var(--primary-soft); padding: 2px 8px; border-radius: 999px; margin-right: 8px; vertical-align: 2px; }
 section p.q { color: var(--text-2); margin: 0 0 10px; font-size: 14px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 12px; }
-.chart { width: 100%; height: 340px; }
+.chart { width: 100%; height: 380px; min-width: 0; }
 .finding { border-left: 3px solid var(--primary); background: var(--primary-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 8px 0 12px; font-size: 14px; color: var(--text); }
 details { margin: 4px 0 12px; }
 summary { cursor: pointer; color: var(--primary); font-size: 13px; font-weight: 500; }
@@ -84,7 +93,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 16px
   <div class="wrap"><nav>
     <a href="#env">Environment</a><a href="#strong">Strong scaling</a><a href="#weak">Weak scaling</a>
     <a href="#rq1">RQ1 hybrid split</a><a href="#rq2">RQ2 variance reduction</a><a href="#rq3">RQ3 reproducibility</a>
-    <a href="#rq4">RQ4 VaR</a><a href="#chunk">Chunk size</a>
+    <a href="#rq4">RQ4 VaR</a><a href="#chunk">Chunk size</a><a href="#report">Full report</a>
   </nav><div style="height:12px"></div></div>
 </header>
 <main class="wrap">
@@ -130,13 +139,31 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 16px
     <p class="q">Load balance vs per-chunk overhead (2 ranks × 2 threads), fast and deterministic reduction.</p>
     <div class="chart" id="cChunk"></div>
     <details><summary>Table view</summary><div class="tbl" id="tChunk"></div></details></section>
+
+  <section id="report"><div class="report" id="reportBody"><p class="q">Loading report…</p></div></section>
 </main>
 <footer>mcpar · Kinza (23K-0842) & Sanjna (23K-2022) · PDC, FAST NUCES Karachi</footer>
 
 <script>
 const params = new URLSearchParams(location.search);
-const BASE = (params.get("results") || "../bench/results").replace(/\/$/, "");
-document.getElementById("srcpath").textContent = BASE + "/";
+let BASE = (params.get("results") || "../bench/results").replace(/\/$/, "");
+async function resolveBase() {
+  // repo layout first (dashboard/ next to bench/), then a published bundle with results/ beside the page
+  for (const b of [BASE, "bench/results", "results"]) {
+    try { const r = await fetch(`${b}/env.json`); if (r.ok) { BASE = b; break; } } catch (e) {}
+  }
+  document.getElementById("srcpath").textContent = BASE + "/";
+}
+async function loadReport() {
+  const el = document.getElementById("reportBody");
+  for (const p of [params.get("report"), "../report/report.md", "report/report.md", "report.md"].filter(Boolean)) {
+    try {
+      const r = await fetch(p);
+      if (r.ok) { el.innerHTML = window.marked ? marked.parse(await r.text()) : `<pre>${(await r.text()).replace(/</g, "&lt;")}</pre>`; return; }
+    } catch (e) {}
+  }
+  el.innerHTML = '<p class="err">report.md not found next to the dashboard.</p>';
+}
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 // theme toggle (remembered per viewer)
@@ -166,7 +193,7 @@ async function load(path, json = false) {
   try { const r = await fetch(`${BASE}/${path}`); if (!r.ok) return null; return json ? r.json() : parseCSV(await r.text()); }
   catch (e) { return null; }
 }
-const fmt = (v, d = 3) => typeof v === "number" ? (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : v.toFixed(d)) : (v ?? "");
+const fmt = (v, d = 3) => typeof v === "number" ? (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : Number.isInteger(v) ? String(v) : v.toFixed(d)) : (v ?? "");
 function table(id, rows, cols) {
   const el = document.getElementById(id);
   if (!rows || !rows.length) { el.innerHTML = '<p class="err">No data yet.</p>'; return; }
@@ -176,8 +203,8 @@ function table(id, rows, cols) {
 function layout(xTitle, yTitle, extra = {}) {
   const font = { family: "Inter, sans-serif", size: 12, color: css("--text-2") };
   const ax = t => ({ title: { text: t, font: { size: 12, color: css("--text-2") } }, gridcolor: css("--grid"), zerolinecolor: css("--grid"), linecolor: css("--border"), tickfont: { color: css("--muted") } });
-  return Object.assign({ paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font, margin: { l: 58, r: 14, t: 34, b: 50 },
-    xaxis: ax(xTitle), yaxis: ax(yTitle), legend: { orientation: "h", y: 1.13, x: 0, font: { size: 12, color: css("--text-2") } },
+  return Object.assign({ paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font, margin: { l: 58, r: 14, t: 36, b: 96 },
+    xaxis: ax(xTitle), yaxis: ax(yTitle), legend: { orientation: "h", y: -0.3, yanchor: "top", x: 0, font: { size: 12, color: css("--text-2") } },
     hoverlabel: { bgcolor: css("--surface"), bordercolor: css("--border"), font: { color: css("--text"), family: "Inter" } } }, extra);
 }
 const cfg = { displayModeBar: false, responsive: true };
@@ -186,6 +213,8 @@ const msg = (id, t) => { document.getElementById(id).innerHTML = `<p class="err"
 
 let D = {};
 async function boot() {
+  await resolveBase();
+  loadReport();
   const [env, summary, strong, weak, hyb, vr, repro, varS, chunk, stream] = await Promise.all([
     load("env.json", true), load("summary/summary.json", true), load("summary/strong_summary.csv"), load("summary/weak_summary.csv"),
     load("summary/hybrid_summary.csv"), load("summary/vr_summary.csv"), load("summary/repro_summary.csv"),
@@ -244,12 +273,14 @@ function renderAll() {
   if (hyb && hyb.length) {
     const budgets = [...new Set(hyb.map(r => r.p))].sort((a, b) => a - b);
     const Ps = [...new Set(hyb.map(r => r.P))].sort((a, b) => a - b);
-    const z = budgets.map(p => Ps.map(P => { const r = hyb.find(x => x.p === p && x.P === P); return r ? r.mean_s : null; }));
-    const txt = budgets.map(p => Ps.map(P => { const r = hyb.find(x => x.p === p && x.P === P); return r ? `${P}×${r.T}<br>${r.mean_s.toFixed(2)} s` : ""; }));
-    Plotly.react("cRq1", [{ type: "heatmap", x: Ps.map(String), y: budgets.map(b => `p = ${b}`), z, text: txt, texttemplate: "%{text}", textfont: { size: 12 },
-      colorscale: [[0, css("--primary-soft")], [1, css("--primary")]], reversescale: false, colorbar: { title: { text: "s", side: "right" }, thickness: 10, tickfont: { color: css("--muted") } },
-      hovertemplate: "ranks P=%{x}, %{y}<br>%{z:.3f} s<extra></extra>", xgap: 2, ygap: 2 }],
-      layout("MPI ranks P (threads T = p / P)", "core budget", { title: { text: "Wall time by split (lower = better)", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("MPI ranks P (threads T = p / P)", "").xaxis, type: "category" }, yaxis: { ...layout("", "").yaxis, type: "category" } }), cfg);
+    // colour = % slower than the best split of the same core budget (the comparison RQ1 asks about)
+    const bestOf = p => Math.min(...hyb.filter(r => r.p === p).map(r => r.mean_s));
+    const z = budgets.map(p => Ps.map(P => { const r = hyb.find(x => x.p === p && x.P === P); return r ? 100 * (r.mean_s / bestOf(p) - 1) : null; }));
+    const txt = budgets.map(p => Ps.map(P => { const r = hyb.find(x => x.p === p && x.P === P); return r ? `${P}×${r.T}<br>${r.mean_s.toFixed(2)} s<br>+${(100 * (r.mean_s / bestOf(p) - 1)).toFixed(1)}%` : ""; }));
+    Plotly.react("cRq1", [{ type: "heatmap", x: Ps.map(String), y: budgets.map(b => `p = ${b}`), z, text: txt, texttemplate: "%{text}", textfont: { size: 12, color: css("--text") },
+      zmin: 0, zmax: 10, colorscale: [[0, css("--primary-soft")], [1, css("--s2")]], colorbar: { title: { text: "% slower", side: "right" }, thickness: 10, tickfont: { color: css("--muted") } },
+      hovertemplate: "ranks P=%{x}, %{y}<br>+%{z:.1f}% vs best split<extra></extra>", xgap: 2, ygap: 2 }],
+      layout("MPI ranks P (threads T = p / P)", "core budget", { title: { text: "% slower than the best split of the same budget", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("MPI ranks P (threads T = p / P)", "").xaxis, type: "category" }, yaxis: { ...layout("", "").yaxis, type: "category" }, margin: { l: 58, r: 14, t: 36, b: 60 } }), cfg);
     const cols = ["--s1", "--s2"];
     Plotly.react("cRq1b", budgets.map((p, i) => { const rs = hyb.filter(r => r.p === p).sort((a, b) => a.P - b.P); return { type: "bar", name: `p = ${p}`, x: rs.map(r => `${r.P}×${r.T}`), y: rs.map(r => r.mean_s), error_y: { type: "data", array: rs.map(r => r.std_s), color: css("--text-2"), thickness: 1.2, width: 4 }, marker: { color: css(cols[i % 2]) }, hovertemplate: `p=${p} · %{x}<br>%{y:.3f} s<extra></extra>` }; }),
       layout("split P×T", "mean wall time (s)", { title: { text: "Mean ± sd over 5 runs", font: { size: 14, color: css("--text") }, x: 0 }, bargap: 0.35 }), cfg);
@@ -264,7 +295,7 @@ function renderAll() {
     const names = ["none", "antithetic", "control_variate", "antithetic+control_variate"], cc = ["--s1", "--s2", "--s3", "--s4"];
     const tr = names.map((n, i) => { const rs = eu.filter(r => r.vr === n).sort((a, b) => a.N - b.N); return line(rs.map(r => r.mean_wall_s), rs.map(r => r.mean_std_error), n, css(cc[i]), { text: rs.map(r => r.N), hovertemplate: `${n}<br>N=%{text:.0e}<br>time %{x:.3f} s<br>s.e. %{y:.2e}<extra></extra>` }); });
     const none = eu.filter(r => r.vr === "none").sort((a, b) => a.N - b.N);
-    if (none.length) { const t0 = none[0].mean_wall_s, s0 = none[0].mean_std_error, xs = [t0, t0 * 1e4]; tr.push({ x: xs, y: xs.map(x => s0 * Math.sqrt(t0 / x)), name: "slope −½", mode: "lines", line: { dash: "dash", color: css("--ideal"), width: 1.5 }, hoverinfo: "skip" }); }
+    if (none.length) { const t0 = none[0].mean_wall_s, s0 = none[0].mean_std_error, xs = [t0, Math.max(...eu.map(r => r.mean_wall_s))]; tr.push({ x: xs, y: xs.map(x => s0 * Math.sqrt(t0 / x)), name: "slope −½", mode: "lines", line: { dash: "dash", color: css("--ideal"), width: 1.5 }, hoverinfo: "skip" }); }
     Plotly.react("cRq2", tr, layout("wall time (s)", "standard error", { title: { text: "European call: error vs time", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("wall time (s)", "").xaxis, type: "log" }, yaxis: { ...layout("", "standard error").yaxis, type: "log" } }), cfg);
     const N = Math.max(...eu.map(r => r.N));
     const as = vr.filter(r => r.exp === "variance_reduction_asian"); const NA = as.length ? Math.max(...as.map(r => r.N)) : 0;
@@ -282,11 +313,13 @@ function renderAll() {
     const modes = [...new Set(repro.map(r => r.mode))];
     const cfgs = [...new Set(repro.map(r => `${r.P}×${r.T}`))];
     const ref = (repro.find(r => r.mode === "philox-det" && r.P === 1 && r.T === 1) || {}).result_hash;
-    const z = modes.map(m => cfgs.map(c => { const r = repro.find(x => x.mode === m && `${x.P}×${x.T}` === c); return r ? (r.result_hash === ref ? 1 : 0) : null; }));
+    // 1 = bitwise identical to the 1×1 deterministic hash; 0.5 = differs only by round-off (< 1e-10 rel.); 0 = different answer
+    const cell = r => !r ? null : r.result_hash === ref ? 1 : (r.mode.startsWith("philox") && r.rel_dev_from_det < 1e-10 ? 0.5 : 0);
+    const z = modes.map(m => cfgs.map(c => cell(repro.find(x => x.mode === m && `${x.P}×${x.T}` === c))));
     const txt = modes.map(m => cfgs.map(c => { const r = repro.find(x => x.mode === m && `${x.P}×${x.T}` === c); return r ? (r.result_hash === ref ? "=" : (r.rel_dev_from_det ? r.rel_dev_from_det.toExponential(0) : "≠")) : ""; }));
-    Plotly.react("cRq3", [{ type: "heatmap", x: cfgs, y: modes, z, text: txt, texttemplate: "%{text}", zmin: 0, zmax: 1, showscale: false, xgap: 2, ygap: 2,
-      colorscale: [[0, css("--bad")], [1, css("--good")]], hovertemplate: "%{y} @ %{x}<br>%{text}<extra></extra>" }],
-      layout("ranks × threads", "", { title: { text: "Hash = 1×1 deterministic? (cell: rel. deviation)", font: { size: 14, color: css("--text") }, x: 0 }, margin: { l: 110, r: 10, t: 34, b: 50 } }), cfg);
+    Plotly.react("cRq3", [{ type: "heatmap", x: cfgs, y: modes, z, text: txt, texttemplate: "%{text}", textfont: { color: "#ffffff" }, zmin: 0, zmax: 1, showscale: false, xgap: 2, ygap: 2,
+      colorscale: [[0, css("--bad")], [0.25, css("--bad")], [0.25, css("--s4")], [0.75, css("--s4")], [0.75, css("--good")], [1, css("--good")]], hovertemplate: "%{y} @ %{x}<br>%{text}<extra></extra>" }],
+      layout("ranks × threads", "", { title: { text: "= identical · amber: round-off only · red: different answer", font: { size: 13, color: css("--text") }, x: 0 }, margin: { l: 110, r: 10, t: 36, b: 60 } }), cfg);
     const s = summary?.rq3 || {};
     const rows = Object.entries(s).filter(([k]) => k !== "stream_tests").map(([m, v]) => ({ mode: m, configs: v.configs, distinct_hashes: v.distinct_hashes, max_rel_dev: v.max_rel_dev, spread_in_std_errors: v.spread_in_std_errors }));
     table("tRq3s", rows);
@@ -304,12 +337,12 @@ function renderAll() {
     Ns.forEach((N, i) => [false, true].forEach(ref => { const rs = small.filter(r => r.N === N && String(r.refine) === String(ref === true ? "True" : "False")).sort((a, b) => a.bins - b.bins);
       tr.push(line(rs.map(r => r.bins), rs.map(r => r.mean_abs_err_exact), `N=${N.toExponential(0)} ${ref ? "refined" : "coarse"}`, css(cc[i % 3]), { line: { width: 2, color: css(cc[i % 3]), dash: ref ? "solid" : "dot" }, hovertemplate: `N=${N.toExponential(0)} ${ref ? "refined" : "coarse"}<br>bins %{x}<br>|err| %{y:.2e}<extra></extra>` })); }));
     Plotly.react("cRq4", tr, layout("histogram bins B", "mean |VaR − exact|", { title: { text: "Error vs exact sorted quantile", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("bins", "").xaxis, type: "log" }, yaxis: { ...layout("", "mean |VaR − exact|").yaxis, type: "log" } }), cfg);
-    const rsR = small.filter(r => String(r.refine) === "True" && r.bins === 4096).sort((a, b) => a.N - b.N);
     const big = varS.filter(r => r.exp === "var_study_large");
+    const rsR = [...small.filter(r => String(r.refine) === "True" && r.bins === 4096), ...big.filter(r => r.P === 2)].sort((a, b) => a.N - b.N);
     Plotly.react("cRq4b", [
       { type: "bar", name: "|VaR − analytic|", x: rsR.map(r => r.N.toExponential(0)), y: rsR.map(r => r.mean_abs_err_analytic), marker: { color: css("--s1") }, hovertemplate: "N=%{x}<br>|err| %{y:.3f}<extra></extra>" },
       { type: "bar", name: "95% CI half-width", x: rsR.map(r => r.N.toExponential(0)), y: rsR.map(r => r.mean_ci_halfwidth), marker: { color: css("--s2") }, hovertemplate: "N=%{x}<br>half-width %{y:.3f}<extra></extra>" }],
-      layout("paths N (B = 4096, refined)", "currency units (log)", { title: { text: "Sampling error dominates quantisation", font: { size: 14, color: css("--text") }, x: 0 }, yaxis: { ...layout("", "").yaxis, type: "log" }, barmode: "group", bargap: 0.3 }), cfg);
+      layout("paths N (B = 4096, refined)", "currency units (log)", { title: { text: "Error vs analytic VaR shrinks with N, inside the CI", font: { size: 14, color: css("--text") }, x: 0 }, xaxis: { ...layout("paths N (B = 4096, refined)", "").xaxis, type: "category" }, yaxis: { ...layout("", "").yaxis, type: "log" }, barmode: "group", bargap: 0.3 }), cfg);
     table("tRq4", varS, ["exp", "N", "bins", "refine", "P", "T", "runs", "mean_var", "analytic_var", "bin_width", "mean_abs_err_exact", "max_err_in_bins", "mean_abs_err_analytic", "mean_ci_halfwidth", "ci_coverage_analytic", "comm_bytes", "hist_bytes_per_rank", "mean_wall_s"]);
     document.getElementById("fRq4").innerHTML = `Max refined-histogram error vs the exact sorted quantile: <b>${fmt(summary?.rq4?.max_err_in_refined_bins)} refined bin widths</b>. Communication per rank is (B+2)·8 bytes per pass, independent of N.` + (big.length ? ` At N up to ${Math.max(...big.map(r => r.N)).toExponential(0)} the estimate stays within the CI of the analytic VaR in ${big.filter(r => r.ci_coverage_analytic === 1).length}/${big.length} configurations.` : "");
   } else msg("cRq4", "No VaR results yet.");

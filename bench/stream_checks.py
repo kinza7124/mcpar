@@ -27,20 +27,20 @@ def draw(binary, seed, first, n=N, block=0):
 def corr_test(name, a, b):
     r = float(np.corrcoef(a, b)[0, 1])
     bound = 4 / np.sqrt(len(a))
-    return {"test": name, "r": r, "bound_4sigma": bound, "pass": abs(r) < bound}
+    return {"test": name, "r": r, "bound_4sigma": float(bound), "pass": bool(abs(r) < bound)}
 
 
 def chi2_uniform(name, u, bins=1000):
     counts, _ = np.histogram(u, bins=bins, range=(0, 1))
     chi2, p = stats.chisquare(counts)
-    return {"test": name, "chi2": float(chi2), "dof": bins - 1, "p": float(p), "pass": p > 1e-3}
+    return {"test": name, "chi2": float(chi2), "dof": bins - 1, "p": float(p), "pass": bool(p > 1e-3)}
 
 
 def chi2_pairs(name, u, k=32):
     x, y = u[0::2], u[1::2]
     h, _, _ = np.histogram2d(x, y, bins=k, range=[[0, 1], [0, 1]])
     chi2, p = stats.chisquare(h.ravel())
-    return {"test": name, "chi2": float(chi2), "dof": k * k - 1, "p": float(p), "pass": p > 1e-3}
+    return {"test": name, "chi2": float(chi2), "dof": k * k - 1, "p": float(p), "pass": bool(p > 1e-3)}
 
 
 def run_all(binary):
@@ -59,7 +59,7 @@ def run_all(binary):
     res.append(chi2_uniform("chi-square uniformity, far range", s1))
     res.append(chi2_pairs("2-D serial pair chi-square (32x32)", s0))
     ks = stats.kstest(s0, "uniform")
-    res.append({"test": "KS vs U(0,1)", "D": float(ks.statistic), "p": float(ks.pvalue), "pass": ks.pvalue > 1e-3})
+    res.append({"test": "KS vs U(0,1)", "D": float(ks.statistic), "p": float(ks.pvalue), "pass": bool(ks.pvalue > 1e-3)})
     passed = sum(r["pass"] for r in res)
     return {"n_uniforms_per_stream": int(len(s0)), "tests": res,
             "summary": f"{passed}/{len(res)} passed", "practrand": "not run (not installable offline); see report"}

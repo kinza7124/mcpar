@@ -1,0 +1,64 @@
+{
+  "n_uniforms_per_stream": 4000000,
+  "tests": [
+    {
+      "test": "corr(path range [0,N), [2^32, 2^32+N))",
+      "r": -0.00017882372881180818,
+      "bound_4sigma": 0.002,
+      "pass": true
+    },
+    {
+      "test": "corr(path range [0,N), [N, 2N))",
+      "r": -0.0012031008211529455,
+      "bound_4sigma": 0.002,
+      "pass": true
+    },
+    {
+      "test": "corr(seed 2024, seed 2025; same path ids)",
+      "r": -0.00027333992131120717,
+      "bound_4sigma": 0.002,
+      "pass": true
+    },
+    {
+      "test": "corr(block 0, block 1; same paths)",
+      "r": 0.0005163362983868378,
+      "bound_4sigma": 0.002,
+      "pass": true
+    },
+    {
+      "test": "lag-1 autocorrelation",
+      "r": 0.0010651568788527157,
+      "bound_4sigma": 0.0020000002500000467,
+      "pass": true
+    },
+    {
+      "test": "chi-square uniformity (1000 bins)",
+      "chi2": 1033.5925000000002,
+      "dof": 999,
+      "p": 0.2176909775723275,
+      "pass": true
+    },
+    {
+      "test": "chi-square uniformity, far range",
+      "chi2": 1032.4315000000001,
+      "dof": 999,
+      "p": 0.2252399090638363,
+      "pass": true
+    },
+    {
+      "test": "2-D serial pair chi-square (32x32)",
+      "chi2": 1086.041088,
+      "dof": 1023,
+      "p": 0.08368120326092228,
+      "pass": true
+    },
+    {
+      "test": "KS vs U(0,1)",
+      "D": 0.00033509427489812615,
+      "p": 0.7599805764883523,
+      "pass": true
+    }
+  ],
+  "summary": "9/9 passed",
+  "practrand": "not run (not installable offline); see report"
+}

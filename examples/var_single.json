@@ -1,0 +1,7 @@
+{
+  "task": "var",
+  "sim": { "paths": 1000000, "seed": 11, "deterministic": true },
+  "var": { "assets": [ { "name": "SPY", "s0": 100.0, "mu": 0.07, "sigma": 0.25 } ],
+           "weights": [1000.0], "horizon": 0.0396825, "confidence": 0.99, "bins": 4096,
+           "refine": true, "exact_reference": true }
+}

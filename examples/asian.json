@@ -1,0 +1,7 @@
+{
+  "task": "price",
+  "model": { "type": "gbm", "s0": 100.0, "r": 0.05, "sigma": 0.2, "T": 1.0 },
+  "option": { "type": "asian", "style": "call", "strike": 100.0, "steps": 12, "average": "arithmetic" },
+  "sim": { "paths": 2000000, "seed": 7, "variance_reduction": ["control_variate"], "deterministic": true },
+  "output": { "convergence_points": 0 }
+}

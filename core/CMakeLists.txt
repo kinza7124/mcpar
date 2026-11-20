@@ -1,0 +1,5 @@
+add_library(mcpar_core STATIC src/config.cpp src/engine.cpp)
+target_include_directories(mcpar_core PUBLIC include)
+target_link_libraries(mcpar_core PUBLIC MPI::MPI_CXX OpenMP::OpenMP_CXX nlohmann_json::nlohmann_json)
+target_compile_options(mcpar_core PRIVATE ${MCPAR_WARN})
+target_compile_definitions(mcpar_core PRIVATE MCPAR_FLAGS="${MCPAR_FLAGS_STRING}")

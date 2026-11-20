@@ -1,0 +1,11 @@
+{
+  "task": "var",
+  "sim": { "paths": 10000000, "seed": 2024, "deterministic": true },
+  "var": {
+    "assets": [ { "name": "EQ1", "s0": 150.0, "mu": 0.08, "sigma": 0.30 },
+                { "name": "EQ2", "s0": 80.0,  "mu": 0.06, "sigma": 0.22 },
+                { "name": "BOND", "s0": 100.0, "mu": 0.03, "sigma": 0.05 } ],
+    "weights": [200.0, 500.0, 400.0],
+    "correlation": [[1.0, 0.6, -0.2], [0.6, 1.0, -0.1], [-0.2, -0.1, 1.0]],
+    "horizon": 0.0039683, "confidence": 0.99, "bins": 4096, "refine": true }
+}

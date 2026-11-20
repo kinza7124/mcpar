@@ -1,0 +1,7 @@
+{
+  "task": "price",
+  "model": { "type": "gbm", "s0": 100.0, "r": 0.05, "sigma": 0.2, "T": 1.0 },
+  "option": { "type": "barrier", "style": "call", "strike": 100.0, "steps": 252, "barrier": 90.0 },
+  "sim": { "paths": 1000000, "seed": 3, "deterministic": true },
+  "output": { "convergence_points": 0 }
+}

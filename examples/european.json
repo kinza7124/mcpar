@@ -1,0 +1,9 @@
+{
+  "task": "price",
+  "model": { "type": "gbm", "s0": 100.0, "r": 0.05, "sigma": 0.2, "T": 1.0 },
+  "option": { "type": "european", "style": "call", "strike": 100.0, "steps": 1, "barrier": null },
+  "sim": { "paths": 10000000, "seed": 42, "chunk_size": 65536, "rng": "philox", "normal": "box_muller",
+           "variance_reduction": ["antithetic", "control_variate"], "deterministic": true },
+  "var": null,
+  "output": { "convergence_points": 10 }
+}

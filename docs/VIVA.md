@@ -13,7 +13,7 @@ ranks × threads split**. It is wrapped as an **MCP server**, so an AI assistant
 ## 2. Live demo (run these in the viva)
 
 ```bash
-cd /mnt/e/pdc-
+cd ~/mcpar      # Ubuntu VM (in WSL: cd /mnt/e/pdc-)
 make demo        # 1) price a call on 2 ranks x 2 threads, compare with Black-Scholes
                  # 2) same run on 1x4, 2x2, 4x1: the result_hash is identical every time
 make test        # unit tests + MPI integration tests (~20 s)

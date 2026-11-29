@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstdint>
 
+using namespace std;
+
 namespace mcpar {
 
 struct Welford {
@@ -10,13 +12,13 @@ struct Welford {
   double mean = 0.0;
   double m2 = 0.0;
 
-  void push(double x) noexcept {
+  void push(double x) {
     n += 1.0;
     const double d = x - mean;
     mean += d / n;
     m2 += d * (x - mean);
   }
-  static Welford merge(const Welford& a, const Welford& b) noexcept {
+  static Welford merge(const Welford& a, const Welford& b) {
     if (a.n == 0.0) return b;
     if (b.n == 0.0) return a;
     Welford r;
@@ -26,8 +28,8 @@ struct Welford {
     r.m2 = a.m2 + b.m2 + d * d * (a.n * b.n / r.n);
     return r;
   }
-  double variance() const noexcept { return n > 1.0 ? m2 / (n - 1.0) : 0.0; }
-  double std_error() const noexcept { return n > 1.0 ? std::sqrt(m2 / (n - 1.0) / n) : 0.0; }
+  double variance() const { return n > 1.0 ? m2 / (n - 1.0) : 0.0; }
+  double std_error() const { return n > 1.0 ? sqrt(m2 / (n - 1.0) / n) : 0.0; }
 };
 
 /// Bivariate accumulator (Y = payoff, X = control) for control variates.
@@ -36,7 +38,7 @@ struct BiWelford {
   double mx = 0.0, my = 0.0;
   double m2x = 0.0, m2y = 0.0, cxy = 0.0;
 
-  void push(double x, double y) noexcept {
+  void push(double x, double y) {
     n += 1.0;
     const double dx = x - mx;
     const double dy = y - my;
@@ -46,7 +48,7 @@ struct BiWelford {
     m2y += dy * (y - my);
     cxy += dx * (y - my);
   }
-  static BiWelford merge(const BiWelford& a, const BiWelford& b) noexcept {
+  static BiWelford merge(const BiWelford& a, const BiWelford& b) {
     if (a.n == 0.0) return b;
     if (b.n == 0.0) return a;
     BiWelford r;
@@ -61,11 +63,9 @@ struct BiWelford {
     r.cxy = a.cxy + b.cxy + dx * dy * f;
     return r;
   }
-  double var_x() const noexcept { return n > 1.0 ? m2x / (n - 1.0) : 0.0; }
-  double var_y() const noexcept { return n > 1.0 ? m2y / (n - 1.0) : 0.0; }
-  double cov() const noexcept { return n > 1.0 ? cxy / (n - 1.0) : 0.0; }
-  double beta() const noexcept { return m2x > 0.0 ? cxy / m2x : 0.0; }
-  double rho2() const noexcept { return (m2x > 0.0 && m2y > 0.0) ? (cxy * cxy) / (m2x * m2y) : 0.0; }
+  double var_y() const { return n > 1.0 ? m2y / (n - 1.0) : 0.0; }
+  double beta() const { return m2x > 0.0 ? cxy / m2x : 0.0; }
+  double rho2() const { return (m2x > 0.0 && m2y > 0.0) ? (cxy * cxy) / (m2x * m2y) : 0.0; }
 };
 
 /// Everything one chunk (or a merged set of chunks) knows about a pricing run.
@@ -74,7 +74,7 @@ struct PriceAcc {
   BiWelford unit;   // i.i.d. units: Y = payoff unit (pair average if antithetic), X = control unit
   Welford plain;    // every individual discounted payoff evaluation (for the VRF baseline)
 
-  void merge_in(const PriceAcc& o) noexcept {
+  void merge_in(const PriceAcc& o) {
     unit = BiWelford::merge(unit, o.unit);
     plain = Welford::merge(plain, o.plain);
   }

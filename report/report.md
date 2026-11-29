@@ -428,7 +428,7 @@ is computed in the same run, and the analytic lognormal VaR is **10 802.50**.
 
 ```bash
 make build native && make test && make test-mcp     # build + verify
-bench/run_all.sh                                    # full campaign (~70 min; bench/run_resume.sh to resume)
+bench/run_all.sh                                    # full campaign (~70 min; MCPAR_RESUME=1 to resume)
 python3 bench/analyze.py                            # bench/results/summary/*
 python3 -m http.server 8000                         # http://localhost:8000/dashboard/
 ```

@@ -1,0 +1,8 @@
+# Python packages for the MCP server, its tests, the benchmark analysis and the paper figures.
+# Installed into .venv/ by ./setup.sh
+mcp>=2.3
+pytest>=8
+anyio>=4
+numpy
+scipy
+matplotlib

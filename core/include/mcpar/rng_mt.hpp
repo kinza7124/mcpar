@@ -8,23 +8,24 @@
 
 #include "mcpar/normal.hpp"
 
+using namespace std;
+
 namespace mcpar {
 
 class MtNormalGen {
  public:
-  MtNormalGen(std::uint64_t seed, NormalMethod method) : eng_(seed), method_(method) {}
-  void begin_path(std::uint64_t /*path_id*/) noexcept {}
-  void set_block(std::uint32_t /*b*/) noexcept {}
-  std::pair<double, double> next_pair() {
+  MtNormalGen(uint64_t seed, NormalMethod method) : eng_(seed), method_(method) {}
+  void begin_path(uint64_t /*path_id*/) {}
+  pair<double, double> next_pair() {
     return uniforms_to_normals(u01(), u01(), method_);
   }
 
  private:
   double u01() {
-    const std::uint64_t x = eng_() >> 12;
+    const uint64_t x = eng_() >> 12;
     return (static_cast<double>(x) + 0.5) * 0x1.0p-52;
   }
-  std::mt19937_64 eng_;
+  mt19937_64 eng_;
   NormalMethod method_;
 };
 

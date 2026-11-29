@@ -1,5 +1,5 @@
 """Regenerate the scipy reference values embedded in tests/test_closed_forms.cpp.
-Run: ~/.venvs/mcpar/bin/python tests/gen_scipy_refs.py"""
+Run: .venv/bin/python tests/gen_scipy_refs.py"""
 import numpy as np
 from scipy.stats import norm
 from scipy import integrate

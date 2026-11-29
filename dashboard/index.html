@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mcpar Benchmarks</title>
+<link rel="icon" type="image/svg+xml" href="../docs/logo/mcpar-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
@@ -47,6 +48,8 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); }
 header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap; }
 h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
 h1 span { color: var(--primary); }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 48px; height: 48px; flex: none; }
 .sub { color: var(--text-2); font-size: 14px; margin: 2px 0 0; }
 button.theme { background: var(--primary-soft); color: var(--primary); border: 0; border-radius: 8px; padding: 8px 12px; font: 500 13px Inter, sans-serif; cursor: pointer; }
 nav { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 0 0; }
@@ -84,9 +87,12 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 16px
 <body>
 <header>
   <div class="wrap">
-    <div>
-      <h1><span>mcpar</span> · hybrid MPI + OpenMP Monte Carlo</h1>
-      <p class="sub">Benchmark dashboard: every number is read live from <code id="srcpath">bench/results/</code></p>
+    <div class="brand">
+      <img src="../docs/logo/mcpar-mark.svg" alt="mcpar logo">
+      <div>
+        <h1><span>mcpar</span> · hybrid MPI + OpenMP Monte Carlo</h1>
+        <p class="sub">Benchmark dashboard: every number is read live from <code id="srcpath">bench/results/</code></p>
+      </div>
     </div>
     <button class="theme" id="themeBtn" type="button">Toggle theme</button>
   </div>

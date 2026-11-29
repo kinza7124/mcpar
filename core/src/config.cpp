@@ -5,22 +5,24 @@
 
 #include "mcpar/models.hpp"
 
+using namespace std;
+
 namespace mcpar {
 namespace {
 
-[[noreturn]] void fail(const std::string& msg) { throw ConfigError(msg); }
+[[noreturn]] void fail(const string& msg) { throw ConfigError(msg); }
 
 const json& require_obj(const json& j, const char* key) {
-  if (!j.contains(key) || !j.at(key).is_object()) fail(std::string("missing or non-object field '") + key + "'");
+  if (!j.contains(key) || !j.at(key).is_object()) fail(string("missing or non-object field '") + key + "'");
   return j.at(key);
 }
 
-void check_keys(const json& j, const std::string& where, const std::set<std::string>& allowed) {
+void check_keys(const json& j, const string& where, const set<string>& allowed) {
   for (auto it = j.begin(); it != j.end(); ++it)
     if (!allowed.count(it.key())) fail("unknown field '" + where + "." + it.key() + "'");
 }
 
-double get_num(const json& j, const std::string& where, const char* key, std::optional<double> def = {}) {
+double get_num(const json& j, const string& where, const char* key, optional<double> def = {}) {
   if (!j.contains(key) || j.at(key).is_null()) {
     if (def) return *def;
     fail("missing required field '" + where + "." + key + "'");
@@ -28,36 +30,36 @@ double get_num(const json& j, const std::string& where, const char* key, std::op
   const json& v = j.at(key);
   if (!v.is_number()) fail("field '" + where + "." + key + "' must be a number");
   const double d = v.get<double>();
-  if (!std::isfinite(d)) fail("field '" + where + "." + key + "' must be finite");
+  if (!isfinite(d)) fail("field '" + where + "." + key + "' must be finite");
   return d;
 }
 
-std::uint64_t get_u64(const json& j, const std::string& where, const char* key, std::uint64_t def) {
+uint64_t get_u64(const json& j, const string& where, const char* key, uint64_t def) {
   if (!j.contains(key) || j.at(key).is_null()) return def;
   const json& v = j.at(key);
-  if (v.is_number_unsigned()) return v.get<std::uint64_t>();
+  if (v.is_number_unsigned()) return v.get<uint64_t>();
   if (v.is_number_integer()) {
-    if (v.get<std::int64_t>() < 0) fail("field '" + where + "." + key + "' must be >= 0");
-    return static_cast<std::uint64_t>(v.get<std::int64_t>());
+    if (v.get<int64_t>() < 0) fail("field '" + where + "." + key + "' must be >= 0");
+    return static_cast<uint64_t>(v.get<int64_t>());
   }
   if (v.is_number_float()) {  // accept 1e9 written as float if it is integral
     const double d = v.get<double>();
-    if (d < 0 || d != std::floor(d) || d > 1.8e19) fail("field '" + where + "." + key + "' must be a non-negative integer");
-    return static_cast<std::uint64_t>(d);
+    if (d < 0 || d != floor(d) || d > 1.8e19) fail("field '" + where + "." + key + "' must be a non-negative integer");
+    return static_cast<uint64_t>(d);
   }
   fail("field '" + where + "." + key + "' must be an integer");
 }
 
-bool get_bool(const json& j, const std::string& where, const char* key, bool def) {
+bool get_bool(const json& j, const string& where, const char* key, bool def) {
   if (!j.contains(key) || j.at(key).is_null()) return def;
   if (!j.at(key).is_boolean()) fail("field '" + where + "." + key + "' must be true/false");
   return j.at(key).get<bool>();
 }
 
-std::string get_str(const json& j, const std::string& where, const char* key, const std::string& def) {
+string get_str(const json& j, const string& where, const char* key, const string& def) {
   if (!j.contains(key) || j.at(key).is_null()) return def;
   if (!j.at(key).is_string()) fail("field '" + where + "." + key + "' must be a string");
-  return j.at(key).get<std::string>();
+  return j.at(key).get<string>();
 }
 
 ModelCfg parse_model(const json& j) {
@@ -72,29 +74,29 @@ ModelCfg parse_model(const json& j) {
   if (m.sigma < 0) fail("model.sigma must be >= 0 (got negative volatility)");
   if (m.sigma > 5) fail("model.sigma must be <= 5");
   if (m.T <= 0) fail("model.T must be > 0");
-  if (std::fabs(m.r) > 1) fail("model.r must be in [-1, 1]");
+  if (fabs(m.r) > 1) fail("model.r must be in [-1, 1]");
   return m;
 }
 
 OptionCfg parse_option(const json& j) {
   check_keys(j, "option", {"type", "style", "strike", "steps", "barrier", "average"});
   OptionCfg o;
-  const std::string type = get_str(j, "option", "type", "european");
+  const string type = get_str(j, "option", "type", "european");
   if (type == "european") o.type = OptionType::European;
   else if (type == "asian") o.type = OptionType::Asian;
   else if (type == "barrier") o.type = OptionType::Barrier;
   else fail("option.type must be one of european|asian|barrier");
-  const std::string style = get_str(j, "option", "style", "call");
+  const string style = get_str(j, "option", "style", "call");
   if (style == "call") o.style = OptionStyle::Call;
   else if (style == "put") o.style = OptionStyle::Put;
   else fail("option.style must be call|put");
-  const std::string avg = get_str(j, "option", "average", "arithmetic");
+  const string avg = get_str(j, "option", "average", "arithmetic");
   if (avg == "arithmetic") o.average = AsianAverage::Arithmetic;
   else if (avg == "geometric") o.average = AsianAverage::Geometric;
   else fail("option.average must be arithmetic|geometric");
   o.strike = get_num(j, "option", "strike");
   if (o.strike < 0) fail("option.strike must be >= 0");
-  const std::uint64_t steps = get_u64(j, "option", "steps", o.type == OptionType::European ? 1 : 12);
+  const uint64_t steps = get_u64(j, "option", "steps", o.type == OptionType::European ? 1 : 12);
   if (steps < 1 || steps > 100000) fail("option.steps must be in [1, 100000]");
   o.steps = static_cast<int>(steps);
   if (j.contains("barrier") && !j.at("barrier").is_null()) o.barrier = get_num(j, "option", "barrier");
@@ -119,11 +121,11 @@ SimCfg parse_sim(const json& j) {
   s.chunk_size = get_u64(j, "sim", "chunk_size", 65536);
   if (s.chunk_size == 0) fail("sim.chunk_size must be >= 1");
   if (s.chunk_size > (1ull << 30)) fail("sim.chunk_size must be <= 2^30");
-  const std::string rng = get_str(j, "sim", "rng", "philox");
+  const string rng = get_str(j, "sim", "rng", "philox");
   if (rng == "philox") s.rng = RngKind::Philox;
   else if (rng == "mt19937") s.rng = RngKind::Mt19937;
   else fail("sim.rng must be philox|mt19937");
-  const std::string nm = get_str(j, "sim", "normal", "box_muller");
+  const string nm = get_str(j, "sim", "normal", "box_muller");
   if (nm == "box_muller") s.normal = NormalMethod::BoxMuller;
   else if (nm == "inverse_cdf") s.normal = NormalMethod::InverseCdf;
   else fail("sim.normal must be box_muller|inverse_cdf");
@@ -132,7 +134,7 @@ SimCfg parse_sim(const json& j) {
     if (!vr.is_array()) fail("sim.variance_reduction must be an array of strings");
     for (const auto& e : vr) {
       if (!e.is_string()) fail("sim.variance_reduction must be an array of strings");
-      const auto v = e.get<std::string>();
+      const auto v = e.get<string>();
       if (v == "antithetic") s.antithetic = true;
       else if (v == "control_variate") s.control_variate = true;
       else if (v == "none") {}
@@ -162,7 +164,7 @@ VarCfg parse_var(const json& j) {
     if (as.sigma < 0) fail("var.assets[].sigma must be >= 0 (got negative volatility)");
     v.assets.push_back(as);
   }
-  const std::size_t m = v.assets.size();
+  const size_t m = v.assets.size();
   if (m > 64) fail("at most 64 assets are supported");
   if (!j.contains("weights") || !j.at("weights").is_array() || j.at("weights").size() != m)
     fail("var.weights must be an array with one entry per asset");
@@ -175,29 +177,29 @@ VarCfg parse_var(const json& j) {
     if (!c.is_array() || c.size() != m) fail("var.correlation must be an M x M matrix");
     for (const auto& row : c) {
       if (!row.is_array() || row.size() != m) fail("var.correlation must be an M x M matrix");
-      std::vector<double> r;
+      vector<double> r;
       for (const auto& x : row) {
         if (!x.is_number()) fail("var.correlation entries must be numbers");
         r.push_back(x.get<double>());
       }
       v.correlation.push_back(r);
     }
-    for (std::size_t a = 0; a < m; ++a) {
-      if (std::fabs(v.correlation[a][a] - 1.0) > 1e-12) fail("var.correlation diagonal must be 1");
-      for (std::size_t b = 0; b < m; ++b) {
-        if (std::fabs(v.correlation[a][b] - v.correlation[b][a]) > 1e-12) fail("var.correlation must be symmetric");
-        if (std::fabs(v.correlation[a][b]) > 1.0) fail("var.correlation entries must be in [-1, 1]");
+    for (size_t a = 0; a < m; ++a) {
+      if (fabs(v.correlation[a][a] - 1.0) > 1e-12) fail("var.correlation diagonal must be 1");
+      for (size_t b = 0; b < m; ++b) {
+        if (fabs(v.correlation[a][b] - v.correlation[b][a]) > 1e-12) fail("var.correlation must be symmetric");
+        if (fabs(v.correlation[a][b]) > 1.0) fail("var.correlation entries must be in [-1, 1]");
       }
     }
   } else {
-    v.correlation.assign(m, std::vector<double>(m, 0.0));
-    for (std::size_t a = 0; a < m; ++a) v.correlation[a][a] = 1.0;
+    v.correlation.assign(m, vector<double>(m, 0.0));
+    for (size_t a = 0; a < m; ++a) v.correlation[a][a] = 1.0;
   }
   v.horizon = get_num(j, "var", "horizon", 1.0 / 252.0);
   if (v.horizon <= 0) fail("var.horizon must be > 0 (years)");
   v.confidence = get_num(j, "var", "confidence", 0.99);
   if (!(v.confidence > 0.5 && v.confidence < 1.0)) fail("var.confidence must be in (0.5, 1)");
-  const std::uint64_t bins = get_u64(j, "var", "bins", 4096);
+  const uint64_t bins = get_u64(j, "var", "bins", 4096);
   if (bins < 16 || bins > (1u << 22)) fail("var.bins must be in [16, 4194304]");
   v.bins = static_cast<int>(bins);
   v.refine = get_bool(j, "var", "refine", true);
@@ -214,7 +216,7 @@ Config parse_config(const json& j) {
   check_keys(j, "", {"task", "model", "option", "sim", "var", "output"});
   Config c;
   c.raw = j;
-  const std::string task = get_str(j, "", "task", "price");
+  const string task = get_str(j, "", "task", "price");
   if (task == "price") c.task = Task::Price;
   else if (task == "var") c.task = Task::Var;
   else fail("task must be price|var");
@@ -231,7 +233,7 @@ Config parse_config(const json& j) {
       fail("var.refine re-simulates the same path ids and requires sim.rng = \"philox\"");
     try {
       (void)cholesky(c.var->correlation);
-    } catch (const std::invalid_argument&) {
+    } catch (const invalid_argument&) {
       fail("var.correlation is not positive definite");
     }
   }
@@ -243,7 +245,7 @@ Config parse_config(const json& j) {
   return c;
 }
 
-std::string to_string(OptionType t) {
+string to_string(OptionType t) {
   switch (t) {
     case OptionType::European: return "european";
     case OptionType::Asian: return "asian";
@@ -251,8 +253,8 @@ std::string to_string(OptionType t) {
   }
   return "?";
 }
-std::string to_string(OptionStyle s) { return s == OptionStyle::Call ? "call" : "put"; }
-std::string to_string(RngKind r) { return r == RngKind::Philox ? "philox" : "mt19937"; }
-std::string to_string(NormalMethod m) { return m == NormalMethod::BoxMuller ? "box_muller" : "inverse_cdf"; }
+string to_string(OptionStyle s) { return s == OptionStyle::Call ? "call" : "put"; }
+string to_string(RngKind r) { return r == RngKind::Philox ? "philox" : "mt19937"; }
+string to_string(NormalMethod m) { return m == NormalMethod::BoxMuller ? "box_muller" : "inverse_cdf"; }
 
 }  // namespace mcpar

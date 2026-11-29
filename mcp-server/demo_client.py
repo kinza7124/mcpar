@@ -2,7 +2,7 @@
 """Scripted MCP demo session: launches server.py over **stdio** (exactly as Claude Desktop would),
 calls the tools a user's natural-language requests map to, and writes the transcript to docs/demo.md.
 
-  MCPAR_BIN=build/cli/mcpricer ~/.venvs/mcpar/bin/python mcp-server/demo_client.py
+  make mcp-demo      (or: MCPAR_BIN=build/cli/mcpricer .venv/bin/python mcp-server/demo_client.py)
 """
 import asyncio
 import json

@@ -136,4 +136,28 @@ if lc.exists():
     ax.set_ylim(0, max(d[str(k)]["mean_s"] for k in ks) * 1.2)
     fig.tight_layout()
     fig.savefig(OUT / "concurrency.pdf", bbox_inches="tight")
+# Fig: RQ3 reproducibility, deviation of each (P,T) configuration from the 1x1 run in standard errors
+rp = rows("repro_summary.csv")
+fig, ax = plt.subplots(figsize=(W, 2.0))
+modes = [("mt19937-det", "mt19937, per thread", C[1], "o"), ("philox-fast", "Philox, fast", C[2], "s"),
+         ("philox-det", "Philox, deterministic", C[0], "D")]
+cfg_order = ["1x1", "1x2", "1x4", "2x1", "2x2", "4x1", "2x4", "4x2", "8x1"]
+rr = {r["mode"]: [] for r in rp}
+for r in rp:
+    rr[r["mode"]].append(r)
+se = {}  # per-mode standard error of the N=1e8 estimate (mt19937 runs are without variance reduction)
+for r in csv.DictReader(open(ROOT / "bench" / "results" / "reproducibility" / "reproducibility.csv")):
+    se[r["extra"].split('"mode": "')[1].split('"')[0]] = float(r["std_error"])
+for off, (mode, lab, c, m) in zip([-0.18, 0.0, 0.18], modes):
+    rs = {f"{int(r['P'])}x{int(r['T'])}": r for r in rr[mode]}
+    base = rs["1x1"]["estimate"]
+    ax.plot([i + off for i in range(len(cfg_order))], [(rs[k]["estimate"] - base) / se[mode] for k in cfg_order],
+            m, color=c, label=lab, ms=4, ls="none")
+ax.axhline(0, color="#888", lw=0.8)
+ax.set_xticks(range(len(cfg_order)), [k.replace("x", "×") for k in cfg_order], fontsize=6.5)
+ax.set(xlabel="configuration $P\\times T$ ($N=10^8$, seed 2024)", ylabel="deviation (SE)", ylim=(-1.0, 0.7))
+ax.legend(frameon=False, fontsize=6.5, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, columnspacing=0.8,
+          handletextpad=0.3)
+fig.tight_layout()
+fig.savefig(OUT / "rq3.pdf", bbox_inches="tight")
 print("figures in", OUT)

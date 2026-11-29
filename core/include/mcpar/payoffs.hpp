@@ -10,6 +10,8 @@
 #include "mcpar/config.hpp"
 #include "mcpar/models.hpp"
 
+using namespace std;
+
 namespace mcpar {
 
 struct PayoffParams {
@@ -29,7 +31,7 @@ struct PayoffParams {
     p.average = c.option.average;
     p.s0 = c.model.s0;
     p.k = c.option.strike;
-    p.df = std::exp(-c.model.r * c.model.T);
+    p.df = exp(-c.model.r * c.model.T);
     p.barrier = c.option.barrier.value_or(0.0);
     p.steps = c.option.steps;
     p.terminal = GbmStep(c.model.r, c.model.sigma, c.model.T);
@@ -42,8 +44,8 @@ struct PayoffParams {
   }
 };
 
-inline double vanilla(double s, double k, OptionStyle st) noexcept {
-  return st == OptionStyle::Call ? std::max(s - k, 0.0) : std::max(k - s, 0.0);
+inline double vanilla(double s, double k, OptionStyle st) {
+  return st == OptionStyle::Call ? max(s - k, 0.0) : max(k - s, 0.0);
 }
 
 struct Eval {
@@ -51,28 +53,28 @@ struct Eval {
 };
 
 /// European payoff from one normal z (sign already applied for antithetic).
-inline Eval eval_european(const PayoffParams& p, double z) noexcept {
-  const double st = p.s0 * std::exp(p.terminal.drift + p.terminal.vol * z);
+inline Eval eval_european(const PayoffParams& p, double z) {
+  const double st = p.s0 * exp(p.terminal.drift + p.terminal.vol * z);
   return {p.df * vanilla(st, p.k, p.style), p.df * st};
 }
 
 /// Path payoff from m normals z[0..m-1], multiplied by sign (+1, or -1 for the antithetic mirror).
-inline Eval eval_path(const PayoffParams& p, const double* z, int m, double sign) noexcept {
-  double ls = std::log(p.s0);
+inline Eval eval_path(const PayoffParams& p, const double* z, int m, double sign) {
+  double ls = log(p.s0);
   double s = p.s0;
   double sum = 0.0, logsum = 0.0;
   bool alive = true;
   for (int j = 0; j < m; ++j) {
     ls += p.step.drift + p.step.vol * (sign * z[j]);
     logsum += ls;
-    s = std::exp(ls);
+    s = exp(ls);
     sum += s;
     if (s <= p.barrier) alive = false;
   }
   const double dm = static_cast<double>(m);
   switch (p.type) {
     case OptionType::Asian: {
-      const double g = std::exp(logsum / dm);
+      const double g = exp(logsum / dm);
       const double geo = p.df * vanilla(g, p.k, p.style);
       if (p.average == AsianAverage::Geometric) return {geo, p.df * s};
       return {p.df * vanilla(sum / dm, p.k, p.style), geo};

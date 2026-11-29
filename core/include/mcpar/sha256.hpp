@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+using namespace std;
+
 namespace mcpar {
 
 class Sha256 {
@@ -16,37 +18,37 @@ class Sha256 {
     len_ = 0;
     buf_.clear();
   }
-  void update(const void* data, std::size_t n) {
-    const auto* p = static_cast<const std::uint8_t*>(data);
+  void update(const void* data, size_t n) {
+    const auto* p = static_cast<const uint8_t*>(data);
     len_ += n;
     buf_.insert(buf_.end(), p, p + n);
-    std::size_t off = 0;
+    size_t off = 0;
     while (buf_.size() - off >= 64) {
       block(buf_.data() + off);
       off += 64;
     }
-    buf_.erase(buf_.begin(), buf_.begin() + static_cast<std::ptrdiff_t>(off));
+    buf_.erase(buf_.begin(), buf_.begin() + static_cast<ptrdiff_t>(off));
   }
   void update_double(double d) { update(&d, sizeof d); }
-  std::string hex() {
-    const std::uint64_t bits = len_ * 8;
-    std::vector<std::uint8_t> pad{0x80};
+  string hex() {
+    const uint64_t bits = len_ * 8;
+    vector<uint8_t> pad{0x80};
     while ((buf_.size() + pad.size()) % 64 != 56) pad.push_back(0);
-    for (int i = 7; i >= 0; --i) pad.push_back(static_cast<std::uint8_t>(bits >> (8 * i)));
-    const std::uint64_t saved = len_;
+    for (int i = 7; i >= 0; --i) pad.push_back(static_cast<uint8_t>(bits >> (8 * i)));
+    const uint64_t saved = len_;
     update(pad.data(), pad.size());
     len_ = saved;
     static const char* digits = "0123456789abcdef";
-    std::string out;
+    string out;
     for (auto w : h_)
       for (int i = 7; i >= 0; --i) out.push_back(digits[(w >> (4 * i)) & 0xF]);
     return out;
   }
 
  private:
-  static std::uint32_t rotr(std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
-  void block(const std::uint8_t* p) {
-    static constexpr std::uint32_t k[64] = {
+  static uint32_t rotr(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
+  void block(const uint8_t* p) {
+    static constexpr uint32_t k[64] = {
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
         0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
@@ -55,30 +57,30 @@ class Sha256 {
         0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
         0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
         0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
-    std::uint32_t w[64];
+    uint32_t w[64];
     for (int i = 0; i < 16; ++i)
-      w[i] = (std::uint32_t(p[4 * i]) << 24) | (std::uint32_t(p[4 * i + 1]) << 16) |
-             (std::uint32_t(p[4 * i + 2]) << 8) | std::uint32_t(p[4 * i + 3]);
+      w[i] = (uint32_t(p[4 * i]) << 24) | (uint32_t(p[4 * i + 1]) << 16) |
+             (uint32_t(p[4 * i + 2]) << 8) | uint32_t(p[4 * i + 3]);
     for (int i = 16; i < 64; ++i) {
-      const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-      const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+      const uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
+      const uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
       w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
     auto [a, b, c, d, e, f, g, h] = h_;
     for (int i = 0; i < 64; ++i) {
-      const std::uint32_t S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-      const std::uint32_t ch = (e & f) ^ (~e & g);
-      const std::uint32_t t1 = h + S1 + ch + k[i] + w[i];
-      const std::uint32_t S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-      const std::uint32_t mj = (a & b) ^ (a & c) ^ (b & c);
-      const std::uint32_t t2 = S0 + mj;
+      const uint32_t S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const uint32_t ch = (e & f) ^ (~e & g);
+      const uint32_t t1 = h + S1 + ch + k[i] + w[i];
+      const uint32_t S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const uint32_t mj = (a & b) ^ (a & c) ^ (b & c);
+      const uint32_t t2 = S0 + mj;
       h = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
     }
     h_[0] += a; h_[1] += b; h_[2] += c; h_[3] += d; h_[4] += e; h_[5] += f; h_[6] += g; h_[7] += h;
   }
-  std::array<std::uint32_t, 8> h_{};
-  std::uint64_t len_ = 0;
-  std::vector<std::uint8_t> buf_;
+  array<uint32_t, 8> h_{};
+  uint64_t len_ = 0;
+  vector<uint8_t> buf_;
 };
 
 }  // namespace mcpar

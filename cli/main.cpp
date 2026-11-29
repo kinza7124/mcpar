@@ -15,56 +15,58 @@
 #include "mcpar/config.hpp"
 #include "mcpar/engine.hpp"
 
+using namespace std;
+
 namespace {
 
 constexpr int kExitOk = 0, kExitConfig = 2, kExitRuntime = 3;
 
 struct Args {
-  std::string config = "-";
-  std::string out;
+  string config = "-";
+  string out;
   int threads = 0;
   bool quiet = false, verbose = false;
 };
 
 void usage() {
-  std::cerr << "usage: mcpricer --config <file|-> [--threads T] [--out result.json] [--quiet] [--verbose]\n";
+  cerr << "usage: mcpricer --config <file|-> [--threads T] [--out result.json] [--quiet] [--verbose]\n";
 }
 
 /// Returns empty string on success, otherwise an error message.
-std::string parse_args(int argc, char** argv, Args& a) {
+string parse_args(int argc, char** argv, Args& a) {
   for (int i = 1; i < argc; ++i) {
-    const std::string s = argv[i];
-    auto next = [&](const char* name) -> std::string {
-      if (i + 1 >= argc) throw std::string("missing value for ") + name;
+    const string s = argv[i];
+    auto next = [&](const char* name) -> string {
+      if (i + 1 >= argc) throw string("missing value for ") + name;
       return argv[++i];
     };
     try {
       if (s == "--config" || s == "-c") a.config = next("--config");
       else if (s == "--out" || s == "-o") a.out = next("--out");
       else if (s == "--threads" || s == "-t") {
-        const std::string v = next("--threads");
-        std::size_t pos = 0;
-        a.threads = std::stoi(v, &pos);
+        const string v = next("--threads");
+        size_t pos = 0;
+        a.threads = stoi(v, &pos);
         if (pos != v.size() || a.threads < 1 || a.threads > 1024) return "--threads must be an integer in [1, 1024]";
       } else if (s == "--quiet" || s == "-q") a.quiet = true;
       else if (s == "--verbose" || s == "-v") a.verbose = true;
       else if (s == "--help" || s == "-h") return "help";
       else return "unknown argument '" + s + "'";
-    } catch (const std::string& e) {
+    } catch (const string& e) {
       return e;
-    } catch (const std::exception&) {
+    } catch (const exception&) {
       return "--threads must be an integer";
     }
   }
   return "";
 }
 
-void emit_error(int rank, const std::string& kind, const std::string& msg, const Args& a) {
+void emit_error(int rank, const string& kind, const string& msg, const Args& a) {
   if (rank != 0) return;
   const mcpar::json j = {{"status", "error"}, {"error", {{"type", kind}, {"message", msg}}}};
-  std::cout << j.dump(2) << std::endl;
-  if (!a.out.empty()) std::ofstream(a.out) << j.dump(2) << "\n";
-  if (!a.quiet) std::cerr << "mcpricer: " << kind << ": " << msg << "\n";
+  cout << j.dump(2) << endl;
+  if (!a.out.empty()) ofstream(a.out) << j.dump(2) << "\n";
+  if (!a.quiet) cerr << "mcpricer: " << kind << ": " << msg << "\n";
 }
 
 }  // namespace
@@ -72,7 +74,7 @@ void emit_error(int rank, const std::string& kind, const std::string& msg, const
 int main(int argc, char** argv) {
   int provided = 0;
   if (MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided) != MPI_SUCCESS) {
-    std::cerr << "mcpricer: MPI_Init_thread failed\n";
+    cerr << "mcpricer: MPI_Init_thread failed\n";
     return kExitRuntime;
   }
   mcpar::RunContext ctx;
@@ -80,7 +82,7 @@ int main(int argc, char** argv) {
   MPI_Comm_size(MPI_COMM_WORLD, &ctx.nranks);
 
   Args args;
-  const std::string aerr = parse_args(argc, argv, args);
+  const string aerr = parse_args(argc, argv, args);
   if (!aerr.empty()) {
     if (ctx.rank == 0) usage();
     if (aerr != "help") emit_error(ctx.rank, "invalid_arguments", aerr, args);
@@ -91,15 +93,15 @@ int main(int argc, char** argv) {
   ctx.threads = omp_get_max_threads();
 
   // Rank 0 reads the config (file or stdin) and broadcasts the text.
-  std::string text;
+  string text;
   int read_ok = 1;
   if (ctx.rank == 0) {
     if (args.config == "-") {
-      text.assign(std::istreambuf_iterator<char>(std::cin), {});
+      text.assign(istreambuf_iterator<char>(cin), {});
     } else {
-      std::ifstream f(args.config);
+      ifstream f(args.config);
       if (!f) read_ok = 0;
-      else text.assign(std::istreambuf_iterator<char>(f), {});
+      else text.assign(istreambuf_iterator<char>(f), {});
     }
   }
   MPI_Bcast(&read_ok, 1, MPI_INT, 0, MPI_COMM_WORLD);
@@ -117,7 +119,7 @@ int main(int argc, char** argv) {
   try {
     cfg = mcpar::parse_config(mcpar::json::parse(text));
   } catch (const mcpar::json::parse_error& e) {
-    emit_error(ctx.rank, "invalid_config", std::string("invalid JSON: ") + e.what(), args);
+    emit_error(ctx.rank, "invalid_config", string("invalid JSON: ") + e.what(), args);
     MPI_Finalize();
     return kExitConfig;
   } catch (const mcpar::ConfigError& e) {
@@ -127,23 +129,23 @@ int main(int argc, char** argv) {
   }
 
   if (args.verbose)
-    std::cerr << "[rank " << ctx.rank << "/" << ctx.nranks << "] threads=" << ctx.threads << "\n";
+    cerr << "[rank " << ctx.rank << "/" << ctx.nranks << "] threads=" << ctx.threads << "\n";
   else if (!args.quiet && ctx.rank == 0)
-    std::cerr << "mcpricer: " << (cfg.task == mcpar::Task::Price ? "price" : "var") << " paths=" << cfg.sim.paths
+    cerr << "mcpricer: " << (cfg.task == mcpar::Task::Price ? "price" : "var") << " paths=" << cfg.sim.paths
               << " ranks=" << ctx.nranks << " threads=" << ctx.threads << "\n";
 
   try {
     mcpar::json out = mcpar::run_task(cfg, ctx);
     if (ctx.rank == 0) {
-      const std::string s = out.dump(2);
-      std::cout << s << std::endl;
+      const string s = out.dump(2);
+      cout << s << endl;
       if (!args.out.empty()) {
-        std::ofstream f(args.out);
-        if (!f) throw std::runtime_error("cannot write --out file '" + args.out + "'");
+        ofstream f(args.out);
+        if (!f) throw runtime_error("cannot write --out file '" + args.out + "'");
         f << s << "\n";
       }
     }
-  } catch (const std::exception& e) {
+  } catch (const exception& e) {
     emit_error(ctx.rank, "runtime_error", e.what(), args);
     MPI_Finalize();
     return kExitRuntime;

@@ -1,6 +1,6 @@
 # MCP demo transcript
 
-Recorded 2026-11-20 19:15 by `mcp-server/demo_client.py`: an MCP client connected to `server.py` over **stdio** (the same transport Claude Desktop / Claude Code use). Each step shows the user's natural-language request, the tool call an LLM client makes for it, and the server's real response from the engine (WSL2, i5-1135G7).
+Recorded 2026-11-29 19:18 by `mcp-server/demo_client.py`: an MCP client connected to `server.py` over **stdio** (the same transport Claude Desktop / Claude Code use). Each step shows the user's natural-language request, the tool call an LLM client makes for it, and the server's real response from the engine (WSL2, i5-1135G7).
 
 ## Tools exposed
 
@@ -32,7 +32,7 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (ok, 0.10 s round trip)
+**Response** (ok, 0.85 s round trip)
 > Black-Scholes call: price 10.4506; delta 0.6368, gamma 0.01876, vega 0.3752 per vol point, theta -0.0176/day.
 
 ```json
@@ -78,8 +78,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (ok, 0.83 s round trip)
-> Estimate 10.447179 ± 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 2 ranks x 2 threads, 0.151 s.
+**Response** (ok, 0.74 s round trip)
+> Estimate 10.447179 ± 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 2 ranks x 2 threads, 0.150 s.
 
 ```json
 {
@@ -114,10 +114,10 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
   "std_error": 0.0008709582325419786,
   "task": "price",
   "timing": {
-    "reduce_s": 0.0024669179999999846,
-    "setup_s": 2.716e-05,
-    "simulate_s": 0.151286528,
-    "total_s": 0.151366879
+    "reduce_s": 0.0005306610000000156,
+    "setup_s": 2.8427e-05,
+    "simulate_s": 0.150297048,
+    "total_s": 0.150392168
   },
   "units": 5000000.0,
   "variance_reduction": {
@@ -131,8 +131,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
     "var_plain_per_eval": 216.74256586610258,
     "vrf": 28.572586305055687
   },
-  "job_id": "20261120-191551-0a3088",
-  "summary": "Estimate 10.447179 \u00b1 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 2 ranks x 2 threads, 0.151 s."
+  "job_id": "20261129-191834-44f20e",
+  "summary": "Estimate 10.447179 \u00b1 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 2 ranks x 2 threads, 0.150 s."
 }
 ```
 
@@ -152,8 +152,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (ok, 0.86 s round trip)
-> Estimate 10.447179 ± 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 4 ranks x 1 threads, 0.160 s.
+**Response** (ok, 0.90 s round trip)
+> Estimate 10.447179 ± 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 4 ranks x 1 threads, 0.230 s.
 
 ```json
 {
@@ -188,10 +188,10 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
   "std_error": 0.0008709582325419786,
   "task": "price",
   "timing": {
-    "reduce_s": 0.008362513000000016,
-    "setup_s": 2.47e-05,
-    "simulate_s": 0.159800315,
-    "total_s": 0.159848588
+    "reduce_s": 0.05686962300000001,
+    "setup_s": 0.000106351,
+    "simulate_s": 0.229728863,
+    "total_s": 0.229840936
   },
   "units": 5000000.0,
   "variance_reduction": {
@@ -205,8 +205,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
     "var_plain_per_eval": 216.74256586610258,
     "vrf": 28.572586305055687
   },
-  "job_id": "20261120-191552-1eb585",
-  "summary": "Estimate 10.447179 \u00b1 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 4 ranks x 1 threads, 0.160 s."
+  "job_id": "20261129-191835-25fadc",
+  "summary": "Estimate 10.447179 \u00b1 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 4 ranks x 1 threads, 0.230 s."
 }
 ```
 
@@ -226,8 +226,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (ok, 0.85 s round trip)
-> Estimate 10.447179 ± 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 1 ranks x 4 threads, 0.160 s.
+**Response** (ok, 0.80 s round trip)
+> Estimate 10.447179 ± 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 1 ranks x 4 threads, 0.227 s.
 
 ```json
 {
@@ -262,10 +262,10 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
   "std_error": 0.0008709582325419786,
   "task": "price",
   "timing": {
-    "reduce_s": 4.5813000000005655e-05,
-    "setup_s": 0.000148917,
-    "simulate_s": 0.15951806,
-    "total_s": 0.15971279
+    "reduce_s": 5.929900000001265e-05,
+    "setup_s": 5.1936e-05,
+    "simulate_s": 0.226667021,
+    "total_s": 0.226778256
   },
   "units": 5000000.0,
   "variance_reduction": {
@@ -279,8 +279,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
     "var_plain_per_eval": 216.74256586610258,
     "vrf": 28.572586305055687
   },
-  "job_id": "20261120-191553-7f19ee",
-  "summary": "Estimate 10.447179 \u00b1 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 1 ranks x 4 threads, 0.160 s."
+  "job_id": "20261129-191836-57236b",
+  "summary": "Estimate 10.447179 \u00b1 0.00087 (1 s.e.), 95% CI [10.44547, 10.44889] from 1e+07 paths, seed 42. black_scholes: 10.450584 (z = -3.91). Variance reduction antithetic+control_variate: VRF 28.6. 1 ranks x 4 threads, 0.227 s."
 }
 ```
 
@@ -300,8 +300,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (ok, 1.50 s round trip)
-> Estimate 6.155989 ± 0.00012 (1 s.e.), 95% CI [6.15576, 6.15622] from 4e+06 paths, seed 42. Variance reduction control_variate: VRF 1287.2. 2 ranks x 2 threads, 0.733 s.
+**Response** (ok, 1.37 s round trip)
+> Estimate 6.155989 ± 0.00012 (1 s.e.), 95% CI [6.15576, 6.15622] from 4e+06 paths, seed 42. Variance reduction control_variate: VRF 1287.2. 2 ranks x 2 threads, 0.724 s.
 
 ```json
 {
@@ -331,10 +331,10 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
   "std_error": 0.00011862973547534654,
   "task": "price",
   "timing": {
-    "reduce_s": 0.010922389000000088,
-    "setup_s": 2.3265e-05,
-    "simulate_s": 0.732520039,
-    "total_s": 0.732606847
+    "reduce_s": 0.009197837999999958,
+    "setup_s": 2.4298e-05,
+    "simulate_s": 0.723690574,
+    "total_s": 0.723770184
   },
   "units": 4000000.0,
   "variance_reduction": {
@@ -347,8 +347,8 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
     "var_plain_per_eval": 72.4591870462448,
     "vrf": 1287.200921046745
   },
-  "job_id": "20261120-191554-f04f7b",
-  "summary": "Estimate 6.155989 \u00b1 0.00012 (1 s.e.), 95% CI [6.15576, 6.15622] from 4e+06 paths, seed 42. Variance reduction control_variate: VRF 1287.2. 2 ranks x 2 threads, 0.733 s."
+  "job_id": "20261129-191837-84a9cb",
+  "summary": "Estimate 6.155989 \u00b1 0.00012 (1 s.e.), 95% CI [6.15576, 6.15622] from 4e+06 paths, seed 42. Variance reduction control_variate: VRF 1287.2. 2 ranks x 2 threads, 0.724 s."
 }
 ```
 
@@ -407,7 +407,7 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (ok, 1.80 s round trip)
+**Response** (ok, 1.74 s round trip)
 > 99% VaR 6748.06, ES 7694.79 on a portfolio worth 110000.00 over 0.03968 y; VaR 95% CI [6741.70, 6754.43], quantisation bound 0.00299.
 
 ```json
@@ -462,15 +462,15 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
   "status": "ok",
   "task": "var",
   "timing": {
-    "exact_s": 5.129999998132462e-07,
-    "pilot_s": 0.027513872,
-    "reduce_s": 0.0025848079999999385,
-    "refine_s": 0.5725524610000001,
-    "simulate_s": 0.557579983,
-    "total_s": 1.157729182
+    "exact_s": 3.989999999287619e-07,
+    "pilot_s": 0.016529859,
+    "reduce_s": 0.004935467999999998,
+    "refine_s": 0.51351468,
+    "simulate_s": 0.60118306,
+    "total_s": 1.131345975
   },
   "var": 6748.064051665198,
-  "job_id": "20261120-191555-ae1f0c",
+  "job_id": "20261129-191838-c74eea",
   "summary": "99% VaR 6748.06, ES 7694.79 on a portfolio worth 110000.00 over 0.03968 y; VaR 95% CI [6741.70, 6754.43], quantisation bound 0.00299."
 }
 ```
@@ -490,15 +490,15 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (ok, 0.17 s round trip)
-> Large run (1e+09 paths > MCPAR_SYNC_PATHS=5e+07) submitted as job 20261120-191556-39731a. Poll get_job_status, then get_job_result.
+**Response** (ok, 0.13 s round trip)
+> Large run (1e+09 paths > MCPAR_SYNC_PATHS=5e+07) submitted as job 20261129-191840-65f31d. Poll get_job_status, then get_job_result.
 
 ```json
 {
-  "job_id": "20261120-191556-39731a",
+  "job_id": "20261129-191840-65f31d",
   "state": "queued",
   "mode": "async",
-  "summary": "Large run (1e+09 paths > MCPAR_SYNC_PATHS=5e+07) submitted as job 20261120-191556-39731a. Poll get_job_status, then get_job_result.",
+  "summary": "Large run (1e+09 paths > MCPAR_SYNC_PATHS=5e+07) submitted as job 20261129-191840-65f31d. Poll get_job_status, then get_job_result.",
   "params": {
     "model": {
       "type": "gbm",
@@ -536,7 +536,7 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 }
 ```
 
-**Response** (error, 0.02 s round trip)
+**Response** (error, 0.00 s round trip)
 > Error executing tool price_option: paths=1e+10 exceeds the limit MCPAR_MAX_PATHS=5e+09; request fewer paths or raise the limit in the server environment
 
 ## 9. "How is the billion-path job doing?"
@@ -544,20 +544,20 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 **Tool call** `get_job_status`
 ```json
 {
-  "job_id": "20261120-191556-39731a"
+  "job_id": "20261129-191840-65f31d"
 }
 ```
 
-> Job 20261120-191556-39731a is running, elapsed 3.1 s.
+> Job 20261129-191840-65f31d is running, elapsed 3.1 s.
 
 ```json
 {
-  "job_id": "20261120-191556-39731a",
+  "job_id": "20261129-191840-65f31d",
   "kind": "price",
   "state": "running",
-  "progress_estimate": 0.359,
-  "elapsed_s": 3.087,
-  "created": "2026-11-20T19:15:56",
+  "progress_estimate": 0.34,
+  "elapsed_s": 3.063,
+  "created": "2026-11-29T19:18:40",
   "timeout_s": 600,
   "returncode": null,
   "error": null,
@@ -585,7 +585,7 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
     ],
     "deterministic": true
   },
-  "summary": "Job 20261120-191556-39731a is running, elapsed 3.1 s."
+  "summary": "Job 20261129-191840-65f31d is running, elapsed 3.1 s."
 }
 ```
 
@@ -593,7 +593,7 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 
 **Tool call** `get_job_result`
 
-> Estimate 10.450515 ± 8.7e-05 (1 s.e.), 95% CI [10.45034, 10.45068] from 1e+09 paths, seed 42. black_scholes: 10.450584 (z = -0.79). Variance reduction antithetic+control_variate: VRF 28.7. 2 ranks x 4 threads, 8.261 s.
+> Estimate 10.450515 ± 8.7e-05 (1 s.e.), 95% CI [10.45034, 10.45068] from 1e+09 paths, seed 42. black_scholes: 10.450584 (z = -0.79). Variance reduction antithetic+control_variate: VRF 28.7. 2 ranks x 4 threads, 8.358 s.
 
 ```json
 {
@@ -629,10 +629,10 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
     "threads_per_rank": 4
   },
   "timing": {
-    "reduce_s": 0.0630545730000005,
-    "setup_s": 0.00033842,
-    "simulate_s": 8.259594838,
-    "total_s": 8.260742058
+    "reduce_s": 0.019035714000001036,
+    "setup_s": 0.000296962,
+    "simulate_s": 8.356422767,
+    "total_s": 8.357712001
   },
   "reproducibility": {
     "deterministic": true,
@@ -648,7 +648,7 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 
 **Tool call** `get_convergence`
 
-> 20 points from 1.31e+05 to 1e+09 paths; std error falls from 0.00763 to 8.7e-05 (~1/sqrt(N)). Final: Estimate 10.450515 ± 8.7e-05 (1 s.e.), 95% CI [10.45034, 10.45068] from 1e+09 paths, seed 42. black_scholes: 10.450584 (z = -0.79). Variance reduction antithetic+control_variate: VRF 28.7. 2 ranks x 4 threads, 8.261 s.
+> 20 points from 1.31e+05 to 1e+09 paths; std error falls from 0.00763 to 8.7e-05 (~1/sqrt(N)). Final: Estimate 10.450515 ± 8.7e-05 (1 s.e.), 95% CI [10.45034, 10.45068] from 1e+09 paths, seed 42. black_scholes: 10.450584 (z = -0.79). Variance reduction antithetic+control_variate: VRF 28.7. 2 ranks x 4 threads, 8.358 s.
 
 | paths | estimate | std error | abs error vs BS |
 |---:|---:|---:|---:|
@@ -675,11 +675,72 @@ Resource: `mcpar://benchmarks/latest`. Prompts: `explain_result`, `scaling_repor
 
 ## Prompt template `explain_result`
 
-> Call get_job_result with job_id='20261120-191556-39731a'. Explain the result to a non-specialist in plain language: what the estimate means, what the standard error and 95% confidence interval say about its precision, how it compares with the closed-form reference (use the z-score: |z| < 2 is consistent), how much the variance-reduction techniques helped (VRF = equivalent multiple of plain paths), and how the run was parallelised (ranks x threads, wall time). Never quote the estimate without its uncertainty.
+> Call get_job_result with job_id='20261129-191840-65f31d'. Explain the result to a non-specialist in plain language: what the estimate means, what the standard error and 95% confidence interval say about its precision, how it compares with the closed-form reference (use the z-score: |z| < 2 is consistent), how much the variance-reduction techniques helped (VRF = equivalent multiple of plain paths), and how the run was parallelised (ranks x threads, wall time). Never quote the estimate without its uncertainty.
 
 ## Resource `mcpar://benchmarks/latest`
 
-Tables available: ; headline:
+Tables available: chunk_summary, hybrid_summary, repro_summary, strong_summary, var_summary, vr_summary, weak_summary; headline:
 ```json
-{}
+{
+  "t11_s": 65.4599460988,
+  "rq1_best_split": {
+    "4": "2x2 (19.546s)",
+    "8": "1x8 (14.225s)"
+  },
+  "serial": {
+    "N": 200000000,
+    "mean_s": 10.7225824,
+    "std_s": 0.111194171058109,
+    "scaled_to_strong_N_s": 53.612912,
+    "engine_1x1_over_serial": 1.220973524042119,
+    "best_speedup_vs_serial": 4.224939509285748
+  },
+  "best_chunk_size": 65536,
+  "rq2": {
+    "antithetic": {
+      "mean_vrf": 2.0,
+      "coverage": 0.9333333333333333,
+      "efficiency_gain": 3.53
+    },
+    "antithetic+control_variate": {
+      "mean_vrf": 28.66,
+      "coverage": 0.9333333333333333,
+      "efficiency_gain": 50.14
+    },
+    "control_variate": {
+      "mean_vrf": 6.88,
+      "coverage": 0.9666666666666667,
+      "efficiency_gain": 6.88
+    },
+    "none": {
+      "mean_vrf": 1.0,
+      "coverage": 0.9,
+      "efficiency_gain": 1.0
+    }
+  },
+  "rq3": {
+    "philox-det": {
+      "configs": 9,
+      "distinct_hashes": 1,
+      "max_rel_dev": 0.0,
+      "spread_in_std_errors": 0.0
+    },
+    "philox-fast": {
+      "configs": 9,
+      "distinct_hashes": 4,
+      "max_rel_dev": 2.022694742758704e-14,
+      "spread_in_std_errors": 7.689293606061578e-10
+    },
+    "mt19937-det": {
+      "configs": 9,
+      "distinct_hashes": 9,
+      "max_rel_dev": 0.00011092618844692064,
+      "spread_in_std_errors": 1.2709863780828714
+    },
+    "stream_tests": "9/9 passed"
+  },
+  "rq4": {
+    "max_err_in_refined_bins": 0.9815924883382228
+  }
+}
 ```

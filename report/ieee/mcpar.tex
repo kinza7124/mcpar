@@ -11,7 +11,16 @@
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, frame=single, framesep=2pt,
+  xleftmargin=3pt, xrightmargin=3pt, aboveskip=4pt, belowskip=2pt}
 \graphicspath{{figures/}}
+% IEEEtran puts an em dash after "Abstract" and "Index Terms"; use a colon instead
+% (two-column conference branch of IEEEtran.cls v1.8b, otherwise unchanged).
+\makeatletter
+\def\abstract{\normalfont\@IEEEabskeysecsize\bfseries\textit{\abstractname}:\ \relax\@IEEEgobbleleadPARNLSP}
+\def\IEEEkeywords{\normalfont\@IEEEabskeysecsize\bfseries\textit{\IEEEkeywordsname}:\ \relax\@IEEEgobbleleadPARNLSP}
+\makeatother
 
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\Var}{\operatorname{Var}}
@@ -19,7 +28,8 @@
 
 \begin{document}
 
-\title{Reproducible Hybrid MPI+OpenMP Monte Carlo\\for Option Pricing and Value at Risk}
+\title{\texorpdfstring{\includegraphics[height=1.1cm]{mcpar-logo.pdf}\\[6pt]}{}Reproducible Hybrid
+MPI+OpenMP Monte Carlo\\for Option Pricing and Value at Risk}
 
 \author{\IEEEauthorblockN{Kinza}
 \IEEEauthorblockA{\textit{Department of Computer Science} \\
@@ -58,12 +68,13 @@ The Monte Carlo (MC) estimator of an expectation converges as $\sigma/\sqrt{N}$,
 of accuracy costs a hundred times more samples~\cite{boyle1977,glasserman2003}. Pricing an option to four
 decimals, or estimating a 99\% portfolio loss quantile from a heavy tail, therefore needs $10^8$--$10^9$
 simulated paths. The paths are independent, which makes MC the standard example of an embarrassingly parallel
-workload. Three practical problems remain: how to split work between processes and threads on a multicore
+workload~\cite{boyle1997}. Three practical problems remain: how to split work between processes and threads on a multicore
 node~\cite{rabenseifner2009}, how to keep parallel random streams independent and results
 reproducible~\cite{lecuyer2017}, and how to compute statistics that are not simple sums, such as quantiles,
 without gathering all samples.
 
-This paper describes \texttt{mcpar}, a hybrid MPI~+~OpenMP MC engine built around those problems. We answer
+This paper describes \texttt{mcpar}, a hybrid MPI~\cite{mpi40} + OpenMP~\cite{dagum1998} MC engine built
+around those problems (Fig.~\ref{fig:system}). We answer
 four research questions:
 \begin{itemize}
 \item \textbf{RQ1}: On a fixed core budget, how does the MPI-ranks $\times$ OpenMP-threads split affect runtime?
@@ -75,8 +86,36 @@ Our contributions are: (1)~a chunked, statically-cyclic hybrid decomposition who
 order-independent by construction; (2)~measurements of strong and weak scaling with a control experiment that
 attributes the efficiency loss to the hardware rather than to the engine; (3)~an equal-time comparison of
 variance reduction; (4)~bitwise reproducibility across nine configurations; (5)~a communication-light
-distributed quantile with error bounds; and (6)~a Model Context Protocol (MCP) interface. All numbers come
-from runs stored with the source code.
+distributed quantile with error bounds; and (6)~a Model Context Protocol (MCP)~\cite{mcp2025} interface.
+Every number in this paper comes from one benchmark campaign of 1\,090 engine runs and $1.77\times10^{11}$
+simulated paths whose raw CSV records are stored with the source code (Table~\ref{tab:campaign}).
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, >=Latex, node distance=4mm,
+  blk/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, minimum height=7mm},
+  rk/.style={draw, fill=blue!8, align=center, inner sep=2pt, minimum width=17mm, minimum height=9mm}]
+\node[blk, fill=gray!10, text width=2.3cm] (llm) {LLM client\\(MCP host)};
+\node[blk, fill=green!8, text width=3.2cm, right=9mm of llm] (srv) {MCP server (Python)\\validate, limit, queue jobs};
+\node[blk, fill=gray!10, text width=2.4cm, right=9mm of srv] (mpirun) {\texttt{mpirun -np} $P$\\own process group};
+\node[rk, below=9mm of srv.south west, anchor=north west] (r0) {rank 0\\$T$ threads};
+\node[rk, right=3mm of r0] (r1) {rank 1\\$T$ threads};
+\node[right=2mm of r1] (dots) {$\cdots$};
+\node[rk, right=2mm of dots] (rp) {rank $P{-}1$\\$T$ threads};
+\node[draw, dashed, rounded corners=3pt, inner sep=4pt, fit=(r0)(r1)(dots)(rp),
+  label={[font=\scriptsize]below:{MPI (\texttt{FUNNELED}) between ranks, OpenMP inside each rank}}] (eng) {};
+\node[blk, fill=orange!12, text width=2.3cm, below=9mm of llm] (json) {JSON result\\estimate, SE, CI,\\seed, hash, timing};
+\draw[->] (llm) -- node[above, font=\scriptsize]{tool call} node[below, font=\scriptsize]{stdio} (srv);
+\draw[->] (srv) -- node[above, font=\scriptsize]{argv} (mpirun);
+\draw[->] (mpirun.south) |- (eng.east);
+\draw[->] (r0.west) -- node[above, font=\scriptsize]{stdout} (json.east |- r0.west);
+\draw[->] (json.north) -- (llm.south);
+\end{tikzpicture}}
+\caption{System overview. A tool call is turned into an \texttt{mpirun} argument vector; only rank 0 writes the
+JSON result, which carries the uncertainty and the reproducibility hash back to the client.}
+\label{fig:system}
+\end{figure}
 
 %=====================================================================================================
 \section{Background and Related Work}
@@ -91,17 +130,28 @@ shift~\cite{broadie1997}. VaR at level $\alpha$ is the $\alpha$-quantile of the 
 Shortfall (ES) is the mean loss beyond it~\cite{jorion2006}.
 
 \subsection{Parallel random numbers}
-Running a sequential generator such as the Mersenne Twister with a different seed per thread is the common
+Running a sequential generator such as the Mersenne Twister~\cite{matsumoto1998} with a different seed per
+thread is the common
 approach. It gives no guarantee that streams do not overlap or correlate, and it ties each sample to the thread
 that drew it~\cite{lecuyer2017}. Counter-based generators such as Philox~\cite{salmon2011} compute the $i$-th
 random number as a keyed bijection of $i$, so any worker can produce any sample independently. Philox4x32-10
-passes the TestU01 BigCrush battery~\cite{salmon2011}.
+passes the BigCrush battery of TestU01~\cite{lecuyer2007,salmon2011}.
+
+\subsection{Reproducible floating-point reduction}
+Floating-point addition is not associative, so a parallel sum generally depends on how the terms are grouped,
+and the grouping changes with the number of processes and threads. Demmel and Nguyen~\cite{demmel2015} obtain
+reproducible sums with pre-rounding into fixed bins. We use a simpler approach that suits MC: the per-chunk
+partial results are fixed by the decomposition, so folding them in chunk order gives one fixed sequence of
+operations (Section~\ref{sec:reductions}).
 
 \subsection{Hybrid MPI+OpenMP}
 Rabenseifner \emph{et al.}~\cite{rabenseifner2009} show that the best mix of processes and threads depends on
 the node's memory hierarchy: pure MPI pays for communication and replicated data, while pure OpenMP can suffer
 from non-uniform memory access (NUMA). A middle split, about one rank per NUMA domain, is often recommended.
-RQ1 tests this advice on a compute-bound MC kernel.
+RQ1 tests this advice on a compute-bound MC kernel. We interpret speedups against Amdahl's fixed-size
+bound~\cite{amdahl1967} and Gustafson's scaled-size view~\cite{gustafson1988}, and follow the reporting rules
+of Hoefler and Belli~\cite{hoefler2015}: state the hardware and software, report variation, and use
+statistical tests instead of comparing means.
 
 %=====================================================================================================
 \section{Design}
@@ -109,9 +159,39 @@ RQ1 tests this advice on a compute-bound MC kernel.
 \texttt{mcpar} uses Philox4x32-10~\cite{salmon2011} with the 64-bit seed as key and the counter
 $(\mathrm{lo}_{32}(i), \mathrm{hi}_{32}(i), b, s)$ for global path id $i$, block index $b$ (consecutive time steps)
 and stream $s$. Each call yields four 32-bit words, which become two uniforms in $(0,1)$ and two normals by
-Box--Muller (or Wichura's AS241 inverse CDF~\cite{wichura1988}). The random numbers of path $i$ therefore depend
-only on $(\text{seed}, i)$. Our implementation reproduces all three Philox4x32-10 known-answer vectors of the
+Box--Muller~\cite{boxmuller1958} (or Wichura's AS241 inverse CDF~\cite{wichura1988}). The random numbers of path
+$i$ therefore depend only on $(\text{seed}, i)$ (Fig.~\ref{fig:philox}): the rank and thread that simulate the
+path are not inputs. Our implementation reproduces all three Philox4x32-10 known-answer vectors of the
 Random123 distribution.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, >=Latex, node distance=5mm,
+  io/.style={draw, align=center, inner sep=3pt, minimum height=7mm},
+  op/.style={draw, rounded corners=2pt, fill=blue!10, align=center, inner sep=3pt, minimum height=9mm}]
+\node[io, fill=gray!10, text width=2.6cm] (key) {key\\seed (64 bit)};
+\node[io, fill=gray!10, text width=2.6cm, below=3mm of key] (ctr) {counter\\$(\mathrm{lo}_{32}(i),\mathrm{hi}_{32}(i), b, s)$};
+\coordinate (m) at ($(key.east)!0.5!(ctr.east)$);
+\node[op, right=8mm of m] (ph) {Philox4x32\\10 rounds};
+\node[io, right=of ph] (w) {4 words\\32 bit};
+\node[op, fill=green!10, right=of w] (bm) {$u\in(0,1)$\\Box--Muller};
+\node[io, right=of bm] (z) {$z_1, z_2$\\$\sim\mathcal N(0,1)$};
+\node[op, fill=orange!12, below=7mm of z] (gbm) {GBM step(s)\\payoff $f$ of path $i$};
+\draw[->] (key.east) -- (ph);
+\draw[->] (ctr.east) -- (ph);
+\draw[->] (ph) -- (w);
+\draw[->] (w) -- (bm);
+\draw[->] (bm) -- (z);
+\draw[->] (z) -- (gbm);
+\node[draw, dashed, text=red!60!black, align=center, inner sep=3pt, below=7mm of w] (no)
+  {not an input: rank $r$, thread $t$, $P$, $T$};
+\draw[->, dashed, red!50!black] (no.north -| ph.south) -- node[right, font=\scriptsize]{\(\times\)} (ph.south);
+\end{tikzpicture}}
+\caption{Random numbers for global path id $i$, block $b$ and stream $s$. The output is a pure function of
+(seed, counter), so any worker produces identical numbers for path $i$.}
+\label{fig:philox}
+\end{figure}
 
 \subsection{Decomposition}
 The $N$ paths are cut into chunks of $C$ paths ($C=65\,536$ by default). Chunk $k$ is owned by rank
@@ -149,7 +229,7 @@ standard deviation, so the default was kept.
 \end{figure}
 
 \subsection{Statistics and variance reduction}
-Each accumulator holds a Welford triple $(n,\bar y,M_2)$ of individual payoffs and a bivariate Welford record of
+Each accumulator holds a Welford~\cite{welford1962} triple $(n,\bar y,M_2)$ of individual payoffs and a bivariate Welford record of
 i.i.d.\ \emph{units}. Records merge with the parallel formula of Chan \emph{et al.}~\cite{chan1979}. With
 \emph{antithetic variates} a unit is the pair average $(f(Z)+f(-Z))/2$, and the standard error is computed over
 pairs, not over the $2N$ correlated payoffs. A \emph{control variate} $X$ with known mean (discounted $S_T$,
@@ -161,13 +241,36 @@ $\E X=S_0$, for European options; the geometric Asian payoff for the arithmetic 
 We report the variance-reduction factor $\mathrm{VRF}=(\widehat{\Var}_{\text{plain}}/n_{\text{eval}})/\mathrm{SE}^2$
 at an equal number of payoff evaluations, measured within the same run.
 
-\subsection{Reductions}
+\subsection{Reductions}\label{sec:reductions}
 In \emph{fast} mode each rank folds its chunks and the ranks combine nine doubles with \texttt{MPI\_Reduce} and
 a commutative user-defined \texttt{MPI\_Op}. In \emph{deterministic} mode every chunk accumulator (72\,B, under
 1.1\,MB at $10^9$ paths) is gathered to rank~0 and folded in chunk-id order. The sequence of floating-point
 operations is then independent of $(P,T)$. Prefixes of this fold also give the convergence curve at no extra
 cost. Only the master thread calls MPI (\texttt{MPI\_THREAD\_FUNNELED}). Phase times are taken with
-\texttt{MPI\_Wtime} after a barrier, and the maximum over ranks is reported.
+\texttt{MPI\_Wtime} after a starting barrier, and the maximum over ranks is reported. No barrier separates
+simulation from reduction, so the reported reduce time also contains any wait for the slowest rank.
+
+Listing~\ref{lst:run} is an abridged result of an actual run of the shipped example
+(\texttt{mpirun -np 2 mcpricer --config examples/european.json --threads 2}: $10^7$ paths, seed 42,
+antithetic + control variate, deterministic mode). The 77 chunk accumulators were gathered (5\,544 bytes in
+total), the run took 0.18\,s, and the measured VRF was 28.6. The estimate is 3.9 standard errors below
+Black--Scholes; Section~\ref{sec:threats} explains why we treat this as a tail draw.
+
+\begin{lstlisting}[caption={Abridged JSON output of an actual 2-rank, 2-thread run.}, label={lst:run}, float=t]
+"estimate": 10.447179135598446,
+"std_error": 0.0008709582325419786,
+"ci95": [10.445472088830625, 10.448886182366268],
+"reference": {"method": "black_scholes",
+  "value": 10.450583572185565, "z_score": -3.909},
+"variance_reduction": {"vrf": 28.57, "rho2": 0.930,
+  "beta": 2.505},
+"parallel": {"ranks": 2, "threads_per_rank": 2,
+  "chunks": 77, "reduction": "deterministic",
+  "comm_bytes": 5544},
+"timing": {"simulate_s": 0.182, "reduce_s": 0.0003},
+"reproducibility": {"rng": "philox", "seed": 42,
+  "result_hash": "sha256:74e9ad45e0bf...1130"}
+\end{lstlisting}
 
 \subsection{VaR without a global sort}
 A portfolio of $M$ correlated GBM assets (Cholesky factor of the correlation matrix) gives a loss
@@ -177,10 +280,35 @@ $\bar L\pm8\hat\sigma_L$. (2)~The main pass fills $B$ integer bin counts per thr
 (3)~The bin containing the $\alpha$-quantile is broadcast, and all ranks \emph{re-simulate the same path ids},
 which is possible only with a counter-based generator, histogramming that bin into $B$ finer bins. (4)~VaR is
 interpolated to the target count $\alpha N$. ES combines bin midpoints with an exact tail sum. A 95\%
-confidence interval comes from the order-statistic approximation $\pm1.96\sqrt{\alpha(1-\alpha)/N}/\hat f(q)$.
+confidence interval comes from the asymptotic normality of the sample quantile~\cite{serfling1980},
+$\pm1.96\sqrt{\alpha(1-\alpha)/N}/\hat f(q)$. Fig.~\ref{fig:var} shows the message pattern. With $B=4096$
+each histogram message is $4098\cdot8=32\,784$ bytes, the 33\,KB per rank quoted in the abstract.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, >=Latex, node distance=3.5mm,
+  st/.style={draw, rounded corners=2pt, align=left, text width=4.6cm, inner sep=3pt},
+  msg/.style={draw, fill=yellow!20, align=center, text width=2.3cm, inner sep=2pt, font=\scriptsize}]
+\node[st, fill=gray!10] (s0) {\textbf{0. pilot}: $10^5$ paths, deterministic\\range $\bar L\pm 8\hat\sigma_L$};
+\node[st, fill=blue!8, below=of s0] (s1) {\textbf{1. coarse pass}: path ids of this rank\\$B$ integer bin counts per thread};
+\node[st, fill=blue!8, below=of s1] (s2) {\textbf{2. locate}: rank 0 finds bin $k$ with\\cumulative count $\ge \alpha N$};
+\node[st, fill=orange!12, below=of s2] (s3) {\textbf{3. refine}: re-simulate the \emph{same} path ids\\count only losses in bin $k$, $B$ sub-bins};
+\node[st, fill=green!10, below=of s3] (s4) {\textbf{4. finish}: interpolate VaR at $\alpha N$,\\ES from tail sum, CI from $\hat f(q)$};
+\foreach \a/\b in {s0/s1, s1/s2, s2/s3, s3/s4} \draw[->] (\a) -- (\b);
+\node[msg, right=4mm of s0] {gather pilot chunks,\\\texttt{MPI\_Bcast} range};
+\node[msg, right=4mm of s1] {\texttt{MPI\_Reduce}\\$(B{+}2)\cdot 8$ B};
+\node[msg, right=4mm of s2] {\texttt{MPI\_Bcast}\\bounds of bin $k$};
+\node[msg, right=4mm of s3] {\texttt{MPI\_Reduce}\\$(B{+}2)\cdot 8$ B};
+\node[msg, right=4mm of s4, fill=white] {independent of $N$};
+\end{tikzpicture}}
+\caption{Two-pass distributed VaR. Only fixed-size histograms cross the network; step 3 relies on the
+counter-based generator to regenerate identical losses without storing them.}
+\label{fig:var}
+\end{figure}
 
 \subsection{MCP interface}
-A Python server built on the official MCP SDK exposes nine tools over stdio: closed-form Black--Scholes with
+A Python server built on the official MCP SDK~\cite{mcp2025} exposes nine tools over stdio: closed-form Black--Scholes with
 Greeks, option pricing, VaR, benchmarks, and job status, result, cancel, list and convergence. Engine runs are
 started with argument vectors built from validated values (never a shell), in their own process group so that a
 timeout or cancellation kills all ranks. Limits on ranks, threads, paths, runtime and concurrent jobs are
@@ -189,13 +317,61 @@ enforced by rejection. Every result carries its standard error, confidence inter
 %=====================================================================================================
 \section{Experimental Methodology}
 All experiments ran on one Intel Core i5-1135G7 (4~cores, 2-way SMT, one socket, one NUMA node) under WSL2
-Ubuntu~24.04 with Open~MPI~4.1.6 and g++~13.3. Benchmarks use \texttt{-O3 -march=native}; reproducibility tests
+Ubuntu~24.04 with Open~MPI~4.1.6~\cite{gabriel2004} and g++~13.3 (Table~\ref{tab:env}, captured
+automatically by the harness). Benchmarks use \texttt{-O3 -march=native}; reproducibility tests
 use \texttt{-O2}; \texttt{-ffast-math} is never used. Ranks are bound with \texttt{--bind-to core} and threads with
 \texttt{OMP\_PROC\_BIND=close}. Runs with $p=8$ use the eight hardware threads (\texttt{--use-hwthread-cpus}) and
 are labelled SMT. Each configuration gets one discarded warm-up and five measured runs. Speedup is
 $S=T(1,1)/T(P,T)$ for the same binary and workload, efficiency is $S/p$, and the Karp--Flatt serial
 fraction~\cite{karp1990} is $e=(1/S-1/p)/(1-1/p)$. The scaling workload is an at-the-money European call
-($S_0=K=100$, $r=5\%$, $\sigma=20\%$, $T=1$) without variance reduction.
+($S_0=K=100$, $r=5\%$, $\sigma=20\%$, $T=1$) without variance reduction; its Black--Scholes price is
+10.450584. Splits are compared with Welch's unequal-variance $t$-test~\cite{welch1947} and a Bonferroni
+correction~\cite{dunn1961} over all pairs within a core budget.
+
+The campaign ran on 20~November~2026 from 18:53 to 20:25 and is summarised in Table~\ref{tab:campaign}.
+Each run appends one CSV record holding the configuration, wall, simulate and reduce times, estimate,
+standard error, result hash and bytes sent. Figures and tables are generated from these records by scripts;
+no number was typed in by hand. A separate control experiment (21 further runs, Section~\ref{sec:scaling})
+is stored in \texttt{logic\_checks.json}.
+
+\begin{table}[t]
+\caption{Test system (from \texttt{bench/results/env.json})}
+\label{tab:env}
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+CPU & Intel Core i5-1135G7, 2.4\,GHz base, AVX-512 \\
+topology & 1 socket, 4 cores, 8 hardware threads, 1 NUMA node \\
+caches & L1d 48\,KB/core, L2 1.25\,MB/core, L3 8\,MB shared \\
+memory & 5.7\,GB visible to WSL2 \\
+OS & Ubuntu 24.04.2 LTS, kernel 6.18 (WSL2) \\
+software & g++ 13.3.0, Open MPI 4.1.6, CMake 3.28.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Benchmark campaign (all records in \texttt{bench/results/})}
+\label{tab:campaign}
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+experiment & runs & paths & time (min) \\
+\midrule
+serial baseline & 6 & $1.2\cdot10^{9}$ & 1.1 \\
+strong scaling & 55 & $5.5\cdot10^{10}$ & 24.8 \\
+weak scaling & 42 & $4.4\cdot10^{10}$ & 15.5 \\
+hybrid grid (RQ1) & 42 & $4.2\cdot10^{10}$ & 11.9 \\
+chunk size & 72 & $1.4\cdot10^{10}$ & 4.8 \\
+variance reduction (RQ2) & 600 & $1.4\cdot10^{10}$ & 4.1 \\
+reproducibility (RQ3) & 27 & $2.7\cdot10^{9}$ & 0.8 \\
+VaR study (RQ4) & 246 & $4.2\cdot10^{9}$ & 4.5 \\
+\midrule
+total & 1\,090 & $1.77\cdot10^{11}$ & 67.5 \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize Runs include 37 discarded warm-ups. Time is summed engine wall time.}
+\end{table}
 
 \textbf{Validation.} Automated tests compare Black--Scholes, the inverse normal CDF and the geometric Asian
 closed form with SciPy (all within $10^{-9}$). They also check merge exactness, a Kolmogorov--Smirnov test of
@@ -205,10 +381,12 @@ sanitizers report no errors.
 
 %=====================================================================================================
 \section{Results}
-\subsection{Scaling and the hardware ceiling}
-Fig.~\ref{fig:strong} and Table~\ref{tab:strong} show strong scaling at $N=10^9$. One core takes 65.5\,s. Four
-cores reach 3.1$\times$ (efficiency 0.77) and eight SMT threads 5.2$\times$. The engine at $1\times1$ is
-1.22--1.30$\times$ slower than a minimal serial loop; we attribute this to the extra accumulator updates. Against
+\subsection{Scaling and the hardware ceiling}\label{sec:scaling}
+Fig.~\ref{fig:strong} and Table~\ref{tab:strong} show strong scaling at $N=10^9$. One core takes 65.5\,s
+(individual runs 63.1 to 74.0\,s). Four cores reach 3.1$\times$ (efficiency 0.77) and eight SMT threads
+5.2$\times$. The 45 measured runs printed four distinct estimates, one per rank count, that agree to
+$4\times10^{-15}$ relative; the estimate 10.450248 is 0.72 standard errors from Black--Scholes. The engine at $1\times1$ is 1.22 to 1.30$\times$ slower than a minimal serial loop (10.72\,s
+for $2\cdot10^8$ paths, sd 0.11\,s over 5 runs); we attribute this to the extra accumulator updates. Against
 that loop the best configuration is 4.2$\times$ faster.
 
 \begin{figure}[t]
@@ -226,7 +404,7 @@ that loop the best configuration is 4.2$\times$ faster.
 \toprule
 $P\times T$ & mean (s) & sd (s) & $S$ & $E$ & $e$ \\
 \midrule
-$1\times1$ & 65.46 & 4.78 & 1.00 & 1.00 & -- \\
+$1\times1$ & 65.46 & 4.78 & 1.00 & 1.00 & n/a \\
 $2\times1$ & 38.37 & 4.95 & 1.71 & 0.85 & 0.172 \\
 $1\times2$ & 39.71 & 3.98 & 1.65 & 0.82 & 0.213 \\
 $4\times1$ & 21.78 & 0.28 & 3.01 & 0.75 & 0.110 \\
@@ -239,14 +417,18 @@ $1\times8$ (SMT) & 12.69 & 0.67 & 5.16 & 0.64 & 0.079 \\
 \end{tabular}
 \end{table}
 
-The Karp--Flatt fraction \emph{decreases} with $p$ (0.21 to 0.08). A serial section or growing communication
-would make it constant or rising, so the loss must have another source. To find it we ran a control experiment:
+The Karp--Flatt fraction \emph{decreases} with $p$ (0.21 to 0.08). Under Amdahl's model~\cite{amdahl1967} a
+serial section gives a constant $e$, and growing communication gives a rising one, so the loss must have
+another source. To find it we ran a control experiment:
 1, 2 and 4 \emph{independent} copies of the serial pricer at once, one per physical core, with no MPI, no OpenMP
 and no communication (Fig.~\ref{fig:conc}). Each copy slowed down by 1.14$\times$ with two running and
 1.42$\times$ with four. Hardware contention alone, most likely the all-core clock and power limit of this
 mobile CPU, therefore caps efficiency near 0.88 at $p=2$ and 0.70 at $p=4$. The engine reached 0.82--0.85 and
-0.75--0.77, at or above these ceilings, so its own parallel overhead cannot be distinguished from zero.
-Consistent with this, the reduction phase takes at most 0.24\,s of a 21\,s run.
+0.75 to 0.77, at or above these ceilings, so its own parallel overhead cannot be distinguished from zero.
+Consistent with this, the reduce phase at $p=4$ averages 1\,ms for $1\times4$, 0.24\,s for $2\times2$ and
+0.86\,s for $4\times1$ (at most 4\% of the run). The fast-mode message is only 72 to 288 bytes, so this time
+is almost entirely waiting for the slowest rank, which the reduce timer includes (Section~\ref{sec:reductions}).
+Single-rank runs, which have nothing to wait for, spend about 1\,ms there.
 
 \begin{figure}[t]
 \centering
@@ -256,9 +438,10 @@ concurrently on separate physical cores (3 rounds). Labels give the slowdown rel
 \label{fig:conc}
 \end{figure}
 
-Weak scaling ($N=2.5\cdot10^8\,p$, Fig.~\ref{fig:weak}) agrees. Efficiency falls from 1.00 to 0.78 between one
-and two cores, barely moves to 0.72 at four, and drops to 0.56--0.58 with SMT. Pure MPI and pure OpenMP are
-indistinguishable at every $p$.
+Weak scaling ($N=2.5\cdot10^8\,p$, Fig.~\ref{fig:weak}), the regime of Gustafson's law~\cite{gustafson1988},
+agrees. Efficiency falls from 1.00 to 0.78 between one and two cores, barely moves to 0.72 at four, and drops
+to 0.56 to 0.58 with SMT. Throughput rises from $1.60\cdot10^7$ paths/s on one core to $2.49\cdot10^7$ on two.
+Pure MPI and pure OpenMP are indistinguishable at every $p$.
 
 \begin{figure}[t]
 \centering
@@ -270,8 +453,31 @@ indistinguishable at every $p$.
 \subsection{RQ1: rank/thread split}
 Fig.~\ref{fig:rq1} compares every factorisation of $p=4$ and $p=8$. At $p=4$ the $2\times2$ split has the lowest
 mean (19.55\,s against 20.63 and 20.66\,s) and the smallest variance, but the minimum times of the three splits
-lie within 1.4\%. Welch $t$-tests over all nine within-budget pairs find no significant difference after
-Bonferroni correction. The smallest raw $p$-value (0.034, $1\times4$ vs.\ $2\times2$) becomes 0.30.
+lie within 1.4\%. Welch $t$-tests~\cite{welch1947} over all nine within-budget pairs find no significant
+difference after Bonferroni correction~\cite{dunn1961} (Table~\ref{tab:welch}). The smallest raw $p$-value
+(0.034, $1\times4$ vs.\ $2\times2$) becomes 0.30.
+
+\begin{table}[t]
+\caption{RQ1: Welch $t$-tests between splits (5 runs each, $N=10^9$)}
+\label{tab:welch}
+\centering
+\begin{tabular}{@{}rllrrrr@{}}
+\toprule
+$p$ & A & B & $\Delta$ (\%) & $t$ & $p$-value & Bonf. \\
+\midrule
+4 & $1\times4$ & $2\times2$ & $+5.7$ & 3.07 & 0.034 & 0.30 \\
+4 & $1\times4$ & $4\times1$ & $+0.1$ & 0.04 & 0.97 & 1.00 \\
+4 & $2\times2$ & $4\times1$ & $-5.3$ & $-1.85$ & 0.14 & 1.00 \\
+8 & $1\times8$ & $2\times4$ & $-4.0$ & $-2.06$ & 0.11 & 0.95 \\
+8 & $1\times8$ & $4\times2$ & $-0.6$ & $-1.26$ & 0.25 & 1.00 \\
+8 & $1\times8$ & $8\times1$ & $-1.8$ & $-1.22$ & 0.28 & 1.00 \\
+8 & $2\times4$ & $4\times2$ & $+3.5$ & 1.74 & 0.15 & 1.00 \\
+8 & $2\times4$ & $8\times1$ & $+2.2$ & 0.92 & 0.39 & 1.00 \\
+8 & $4\times2$ & $8\times1$ & $-1.2$ & $-0.80$ & 0.46 & 1.00 \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize $\Delta$: mean of A relative to B. Source: \texttt{logic\_checks.json}.}
+\end{table}
 \textbf{The hypothesis is not supported on this machine.} The two effects it relies on are absent here:
 communication costs 72\,bytes per rank, and with a single NUMA node and a working set of a few kilobytes per
 thread, threads cannot suffer remote-memory penalties. Testing RQ1 meaningfully requires a multi-socket node.
@@ -330,11 +536,11 @@ the same estimate, 10.45073482518301, with the same SHA-256 result hash. In fast
 $P$, never on $T$: the three single-rank runs equal the deterministic result bit for bit, and the multi-rank
 runs differ by at most $2\times10^{-14}$ relative, which is $10^{-10}$ of a standard error. Threads write
 per-chunk slots folded in local order, so only the shape of the MPI reduction tree can change the arithmetic.
-The per-thread \texttt{mt19937\_64} baseline gives nine different estimates spread over 1.27 standard errors;
+The per-thread \texttt{mt19937\_64} baseline (run without variance reduction, SE $1.47\cdot10^{-3}$) gives
+nine different estimates, from 10.447990 to 10.449861, a spread of 1.27 standard errors (Fig.~\ref{fig:rq3});
 even $1\times2$ and $2\times1$, which use the same two seeds, differ because dynamic scheduling assigns the
 generators different chunks. Philox streams also passed nine independence tests on $4\cdot10^6$ uniforms per
-stream: correlation between path ranges, seeds and blocks, lag-1 autocorrelation, $\chi^2$ uniformity, a 2-D
-serial $\chi^2$ test, and Kolmogorov--Smirnov. \textbf{The hypothesis is confirmed} for a fixed binary, compiler
+stream (Table~\ref{tab:streams}). \textbf{The hypothesis is confirmed} for a fixed binary, compiler
 flags and machine. We did not test reproducibility across compilers or math libraries.
 
 \begin{table}[t]
@@ -352,6 +558,37 @@ mt19937, per thread & 9 & $1.1\times10^{-4}$ \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{rq3.pdf}
+\caption{RQ3: deviation of each configuration's estimate from its $1\times1$ run, in standard errors. Both
+Philox modes lie on zero (largest deviation $7.7\cdot10^{-10}$ SE); the per-thread Mersenne Twister moves with
+every change of $P$ or $T$.}
+\label{fig:rq3}
+\end{figure}
+
+\begin{table}[t]
+\caption{Philox stream tests, $4\cdot10^6$ uniforms per stream}
+\label{tab:streams}
+\centering
+\begin{tabular}{@{}lr@{}}
+\toprule
+test & statistic \\
+\midrule
+corr., path ids $[0,N)$ vs.\ $[2^{32},2^{32}{+}N)$ & $r=-1.8\cdot10^{-4}$ \\
+corr., path ids $[0,N)$ vs.\ $[N,2N)$ & $r=-1.2\cdot10^{-3}$ \\
+corr., seed 2024 vs.\ 2025 & $r=-2.7\cdot10^{-4}$ \\
+corr., block 0 vs.\ block 1 & $r=5.2\cdot10^{-4}$ \\
+lag-1 autocorrelation & $r=1.1\cdot10^{-3}$ \\
+$\chi^2$ uniformity, 1000 bins & $p=0.22$ \\
+$\chi^2$ uniformity, far range & $p=0.23$ \\
+2-D serial $\chi^2$, $32\times32$ & $p=0.084$ \\
+Kolmogorov--Smirnov vs.\ $U(0,1)$ & $p=0.76$ \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize Pass criterion for correlations: $|r|<4/\sqrt{n}=0.002$.}
+\end{table}
+
 \subsection{RQ4: distributed VaR}
 For a single-asset position (analytic 10-day 99\% VaR 10\,802.50) we compared the histogram estimate with the
 exact sorted quantile over $N\in\{10^5,10^6,10^7\}$, $B\in\{64,\dots,4096\}$, with and without refinement, using
@@ -362,8 +599,10 @@ sampling half-width (8--26), and the analytic VaR lies outside the interval in 1
 $N\ge10^6$. Because quantisation is fixed while the interval shrinks as $1/\sqrt N$, the bin width must be kept
 well below the half-width, and refinement does this at any $N$ for the price of one extra pass.
 Communication is independent of $N$: fast-mode runs sent exactly the same bytes at $10^8$ and $10^9$ paths,
-whereas gathering $10^9$ losses would require 8\,GB. At $N=10^9$ the estimate is 0.73 from the analytic value,
-inside the 95\% half-width of 1.03. \textbf{The hypothesis is confirmed}, with the caveat that refinement or a
+whereas gathering $10^9$ losses would require 8\,GB. The three $N=10^9$ runs ($1\times4$, $2\times2$,
+$4\times1$, $B=4096$, refined) took 45.9 to 49.3\,s, and each rank's histogram message was 32\,784 bytes. Their
+interval is $[10\,800.74, 10\,802.81]$: the estimate is 0.73 from the analytic value, inside the 95\%
+half-width of 1.03. \textbf{The hypothesis is confirmed}, with the caveat that refinement or a
 sufficiently fine histogram is required.
 
 \begin{figure}[t]
@@ -374,7 +613,7 @@ sufficiently fine histogram is required.
 \end{figure}
 
 %=====================================================================================================
-\section{Threats to Validity}
+\section{Threats to Validity}\label{sec:threats}
 \emph{Hardware.} All measurements come from one 4-core laptop CPU with turbo, SMT and a single NUMA node, so RQ1
 cannot observe NUMA or inter-node effects. \emph{Noise.} WSL2 on Windows adds timing noise: the $p=2$ runs are
 bimodal (36--37\,s or 43--45\,s), and repeated configurations drift by up to 8\% between campaigns. One campaign
@@ -382,7 +621,7 @@ was interrupted by host memory pressure and resumed, so not all experiments ran 
 sizes.} Five timing runs and 10--30 seeds give limited statistical power; our negative RQ1 result means
 ``no detectable effect'', not ``no effect''. \emph{Approximations.} The barrier reference uses the BGK
 continuity correction, and histogram ES uses bin midpoints. \emph{Randomness.} We did not run PractRand or
-TestU01 ourselves. One example run (seed 42, $10^7$ paths) lies 3.9 standard errors from Black--Scholes; 300
+TestU01~\cite{lecuyer2007} ourselves. One example run (seed 42, $10^7$ paths) lies 3.9 standard errors from Black--Scholes; 300
 further seeds showed no bias, so we report it as a tail draw.
 
 %=====================================================================================================

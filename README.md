@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo/mcpar-logo.svg" alt="mcpar logo" width="420"></p>
+
 # mcpar: reproducible hybrid MPI + OpenMP Monte Carlo for option pricing and VaR, with an MCP interface
 
 **Author:** Kinza (23K-0842) · Parallel & Distributed Computing, FAST NUCES Karachi (Sir Kashif)
@@ -19,15 +21,24 @@ in natural language.
 | Results dashboard | `dashboard/index.html` |
 | Report | `report/report.md` |
 | Design decisions | `docs/DECISIONS.md`, demo transcript `docs/demo.md` |
+| Viva guide (code walkthrough + likely questions) | `docs/VIVA.md` |
 
-## Quick start (Linux / WSL2 Ubuntu 24.04)
+## Quick start (Ubuntu 24.04, native or WSL2)
+
+The repo lives on the E: drive (`E:\pdc-`, which is `/mnt/e/pdc-` inside WSL). Everything the setup
+downloads or builds stays in this folder: `.venv/` (Python), `.cache/` (pip/apt downloads), `build/`.
 
 ```bash
-sudo apt install build-essential cmake openmpi-bin libopenmpi-dev nlohmann-json3-dev catch2 python3-venv
+# From Windows: open Ubuntu with   wsl -d Ubuntu   then:
+cd /mnt/e/pdc-
+./setup.sh                     # once: missing apt packages (asks for sudo), .venv/, build, all tests
+make demo                      # price an option; same result hash for 1x4, 2x2, 4x1 ranks x threads
+make mcp-demo                  # drive the engine through the MCP server (writes docs/demo.md)
+
+# day-to-day
 make build                     # -O2 Release build into build/
 make test                      # Catch2 unit tests + mpirun integration tests (~20 s)
-
-# price one option on 2 ranks x 2 threads
+make test-mcp                  # MCP server tests
 mpirun -np 2 ./build/cli/mcpricer --config examples/european.json --threads 2
 ```
 
@@ -47,19 +58,11 @@ correct coverage; see `docs/DECISIONS.md` D17.) Change `-np` / `--threads` and t
 Other examples: `examples/asian.json`, `examples/barrier.json`, `examples/var_single.json`,
 `examples/var_portfolio.json`. The config schema is in `spec.md` §7.
 
-### Docker
-
-```bash
-make docker-build && make docker-test        # builds ubuntu:24.04 image, runs the full test suite as non-root
-docker run --rm mcpar:latest                  # mpirun -np 2 hello
-```
-
 ## MCP server
 
 ```bash
-python3 -m venv ~/.venvs/mcpar && ~/.venvs/mcpar/bin/pip install "mcp>=2.3" pytest anyio
-MCPAR_BIN=$PWD/build/cli/mcpricer ~/.venvs/mcpar/bin/python mcp-server/server.py   # stdio
-make test-mcp                                                                       # unit + integration tests
+MCPAR_BIN=$PWD/build/cli/mcpricer .venv/bin/python mcp-server/server.py   # stdio (venv made by ./setup.sh)
+make test-mcp                                                              # unit + integration tests
 ```
 
 Tools: `black_scholes`, `price_option`, `compute_var`, `run_benchmark`, `get_job_status`, `get_job_result`,
@@ -77,7 +80,7 @@ rejected with a message naming the limit.
     "mcpar": {
       "command": "wsl.exe",
       "args": ["-d", "Ubuntu", "-e", "env", "MCPAR_BIN=/mnt/e/pdc-/build/cli/mcpricer",
-               "/home/<you>/.venvs/mcpar/bin/python", "/mnt/e/pdc-/mcp-server/server.py"]
+               "/mnt/e/pdc-/.venv/bin/python", "/mnt/e/pdc-/mcp-server/server.py"]
     }
   }
 }
@@ -86,7 +89,7 @@ rejected with a message naming the limit.
 **Claude Code** (from inside WSL, in the repo):
 
 ```bash
-claude mcp add mcpar --env MCPAR_BIN=$PWD/build/cli/mcpricer -- ~/.venvs/mcpar/bin/python $PWD/mcp-server/server.py
+claude mcp add mcpar --env MCPAR_BIN=$PWD/build/cli/mcpricer -- $PWD/.venv/bin/python $PWD/mcp-server/server.py
 ```
 
 Sample prompts:
@@ -127,5 +130,5 @@ An IEEE-format paper (`IEEEtran`, conference) is in `report/ieee/`: `mcpar.tex`,
 from the benchmark CSVs by `make_figures.py`, and the compiled `mcpar.pdf`. Rebuild with:
 
 ```bash
-cd report/ieee && python3 make_figures.py && pdflatex mcpar && bibtex mcpar && pdflatex mcpar && pdflatex mcpar
+make paper                     # figures from bench/results/ + pdflatex/bibtex (needs ./setup.sh --latex)
 ```

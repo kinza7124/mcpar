@@ -4,14 +4,16 @@
 #include <numbers>
 #include <utility>
 
+using namespace std;
+
 namespace mcpar {
 
 enum class NormalMethod { BoxMuller, InverseCdf };
 
 /// Wichura (1988) Algorithm AS241 PPND16: inverse standard normal CDF, ~1e-16 relative accuracy.
-inline double inv_norm_cdf(double p) noexcept {
+inline double inv_norm_cdf(double p) {
   const double q = p - 0.5;
-  if (std::fabs(q) <= 0.425) {
+  if (fabs(q) <= 0.425) {
     const double r = 0.180625 - q * q;
     return q *
            (((((((2509.0809287301226727 * r + 33430.575583588128105) * r + 67265.770927008700853) * r +
@@ -22,7 +24,7 @@ inline double inv_norm_cdf(double p) noexcept {
              42.313330701600911252) * r + 1.0);
   }
   double r = (q < 0.0) ? p : 1.0 - p;
-  r = std::sqrt(-std::log(r));
+  r = sqrt(-log(r));
   double val;
   if (r <= 5.0) {
     r -= 1.6;
@@ -45,15 +47,14 @@ inline double inv_norm_cdf(double p) noexcept {
 }
 
 /// Standard normal CDF via erfc (accurate in both tails).
-inline double norm_cdf(double x) noexcept { return 0.5 * std::erfc(-x / std::numbers::sqrt2); }
-inline double norm_pdf(double x) noexcept { return std::exp(-0.5 * x * x) / std::sqrt(2.0 * std::numbers::pi); }
+inline double norm_cdf(double x) { return 0.5 * erfc(-x / numbers::sqrt2); }
 
 /// Two U(0,1) (open interval) -> two independent N(0,1).
-inline std::pair<double, double> uniforms_to_normals(double u1, double u2, NormalMethod m) noexcept {
+inline pair<double, double> uniforms_to_normals(double u1, double u2, NormalMethod m) {
   if (m == NormalMethod::BoxMuller) {
-    const double rad = std::sqrt(-2.0 * std::log(u1));
-    const double th = 2.0 * std::numbers::pi * u2;
-    return {rad * std::cos(th), rad * std::sin(th)};
+    const double rad = sqrt(-2.0 * log(u1));
+    const double th = 2.0 * numbers::pi * u2;
+    return {rad * cos(th), rad * sin(th)};
   }
   return {inv_norm_cdf(u1), inv_norm_cdf(u2)};
 }

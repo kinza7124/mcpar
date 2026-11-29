@@ -42,6 +42,23 @@ make test-mcp                  # MCP server tests
 mpirun -np 2 ./build/cli/mcpricer --config examples/european.json --threads 2
 ```
 
+### On an Ubuntu 24.04 virtual machine (VirtualBox)
+
+Inside a fresh Ubuntu 24.04 Desktop VM (4 CPUs, 6 GB RAM recommended), open a Terminal and run:
+
+```bash
+sudo apt update && sudo apt install -y git gh
+gh auth login                                   # the repo is private: log in to GitHub
+gh repo clone kinza7124/mcpar && cd mcpar
+./setup.sh                                      # installs compilers/MPI/libraries, builds, runs all tests
+make demo
+```
+
+In the VM, `mpirun` sees the VM's virtual CPUs. With 4 vCPUs, `-np 4` works; for more ranks than vCPUs add
+`--oversubscribe`. Timings inside a VM are slower than on bare metal (especially when VirtualBox runs on top of
+Hyper-V/WSL2), so use the VM to demonstrate correctness and reproducibility; the benchmark numbers in the report
+were measured on the host.
+
 Output (abridged) for `examples/european.json` (10⁷ paths, antithetic + control variate):
 
 ```json
